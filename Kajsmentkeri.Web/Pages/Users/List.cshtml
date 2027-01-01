@@ -3,6 +3,7 @@
 @model Kajsmentkeri.Web.Pages.Users.ListModel
 @{
     ViewData["Title"] = "Users";
+    string? AriaSort(string asc, string desc) => Model.CurrentSort == asc ? "ascending" : Model.CurrentSort == desc ? "descending" : null;
 }
 
 <h1>Users</h1>
@@ -22,63 +23,64 @@
     </a>
 </div>
 
+<div class="table-responsive">
 <table class="table table-striped">
     <thead>
         <tr>
-            <th>
+            <th aria-sort="@AriaSort("","name_desc")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.NameSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Username @(Model.CurrentSort == "" || Model.CurrentSort == "name_desc" ? (Model.CurrentSort == "name_desc" ? "↓" : "↑") : "")
                 </a>
             </th>
 
-            <th>
+            <th aria-sort="@AriaSort("totalpredictions_asc","totalpredictions")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.TotalPredictionsSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Total Predictions @(Model.CurrentSort == "totalpredictions" || Model.CurrentSort == "totalpredictions_asc" ? (Model.CurrentSort == "totalpredictions" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("points_asc","points")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.PointsSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Total Points @(Model.CurrentSort == "points" || Model.CurrentSort == "points_asc" ? (Model.CurrentSort == "points" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("winners_asc","winners")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.WinnersSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Winners @(Model.CurrentSort == "winners" || Model.CurrentSort == "winners_asc" ? (Model.CurrentSort == "winners" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("misses_asc","misses")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.MissesSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     One-Goal Misses @(Model.CurrentSort == "misses" || Model.CurrentSort == "misses_asc" ? (Model.CurrentSort == "misses" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("luckers_asc","luckers")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.LuckersSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Luckers @(Model.CurrentSort == "luckers" || Model.CurrentSort == "luckers_asc" ? (Model.CurrentSort == "luckers" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("onlyones_asc","onlyones")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.OnlyOnesSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Only Ones @(Model.CurrentSort == "onlyones" || Model.CurrentSort == "onlyones_asc" ? (Model.CurrentSort == "onlyones" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("onlyonetries_asc","onlyonetries")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.OnlyOneTriesSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Only-one tries @(Model.CurrentSort == "onlyonetries" || Model.CurrentSort == "onlyonetries_asc" ? (Model.CurrentSort == "onlyonetries" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("championships_asc","championships")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.ChampionshipsSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Championships @(Model.CurrentSort == "championships" || Model.CurrentSort == "championships_asc" ? (Model.CurrentSort == "championships" ? "↓" : "↑") : "")
                 </a>
             </th>
-            <th>
+            <th aria-sort="@AriaSort("medals_asc","medals")">
                 <a asp-page="./List" asp-route-sortOrder="@Model.MedalsSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                     Medals @(Model.CurrentSort == "medals" || Model.CurrentSort == "medals_asc" ? (Model.CurrentSort == "medals" ? "↓" : "↑") : "")
                 </a>
             </th>
             @if (Model.IsCurrentUserAdmin)
             {
-                <th>
+                <th aria-sort="@AriaSort("admin","admin_desc")">
                     <a asp-page="./List" asp-route-sortOrder="@Model.AdminSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">
                         Admin @(Model.CurrentSort == "admin" || Model.CurrentSort == "admin_desc" ? (Model.CurrentSort == "admin_desc" ? "↓" : "↑") : "")
                     </a>
@@ -136,6 +138,7 @@
         }
     </tbody>
 </table>
+</div>
 
 @{
     var recordRows = new List<(string Label, List<Kajsmentkeri.Application.DTOs.RecordEntryDto> Holders)>
@@ -153,6 +156,7 @@
 }
 <div class="mt-4 mb-4">
     <h5>Records</h5>
+<div class="table-responsive">
     <table class="table table-sm table-bordered">
         <thead class="table-light">
             <tr>
@@ -182,6 +186,7 @@
             }
         </tbody>
     </table>
+</div>
 </div>
 
 <div class="mt-4 mb-4">

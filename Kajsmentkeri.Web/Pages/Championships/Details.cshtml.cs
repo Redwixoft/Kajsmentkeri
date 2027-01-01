@@ -516,63 +516,67 @@ public class DetailsModel : PageModel
         var formattedLogs = new List<object>();
         foreach (var l in logs)
         {
+            // Names come from user input / imports and end up in innerHTML on the client: encode them.
+            var admin = System.Net.WebUtility.HtmlEncode(l.AdminName);
+            var target = System.Net.WebUtility.HtmlEncode(l.TargetUserName);
+            var matchSummary = System.Net.WebUtility.HtmlEncode(l.MatchSummary);
             var timestamp = _timeService.ToBratislava(l.TimestampUtc).ToString("yyyy-MM-dd HH:mm:ss");
             string message;
             if (l.IsRejected)
             {
-                message = $"<span class='text-danger'>🚫 [BLOCKED]</span> <b>{l.AdminName}</b> attempted to submit " +
-                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on match <b>{l.MatchSummary}</b> but the match was already locked.";
+                message = $"<span class='text-danger'>🚫 [BLOCKED]</span> <b>{admin}</b> attempted to submit " +
+                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on match <b>{matchSummary}</b> but the match was already locked.";
             }
             else if (l.IsSafeLockCreated)
             {
-                message = $"🔐 [SAFE LOCK SET] <b>{l.AdminName}</b> set a safe lock on <b>{l.MatchSummary}</b> " +
-                          $"tracking <b>{l.TargetUserName}</b>.";
+                message = $"🔐 [SAFE LOCK SET] <b>{admin}</b> set a safe lock on <b>{matchSummary}</b> " +
+                          $"tracking <b>{target}</b>.";
             }
             else if (l.IsSafeLockRemoved)
             {
-                message = $"🔓 [SAFE LOCK REMOVED] Safe lock by <b>{l.AdminName}</b> on <b>{l.MatchSummary}</b> " +
-                          $"(tracking <b>{l.TargetUserName}</b>) was removed.";
+                message = $"🔓 [SAFE LOCK REMOVED] Safe lock by <b>{admin}</b> on <b>{matchSummary}</b> " +
+                          $"(tracking <b>{target}</b>) was removed.";
             }
             else if (l.IsResultUpdate)
             {
-                message = $"⚽ [RESULT] <b>{l.AdminName}</b> {(l.OldHomeScore == null ? "set" : "updated")} the result of " +
-                          $"<b>{l.MatchSummary}</b> to <b>{l.NewHomeScore}:{l.NewAwayScore}</b>" +
+                message = $"⚽ [RESULT] <b>{admin}</b> {(l.OldHomeScore == null ? "set" : "updated")} the result of " +
+                          $"<b>{matchSummary}</b> to <b>{l.NewHomeScore}:{l.NewAwayScore}</b>" +
                           $"{(l.OldHomeScore == null ? "" : $" (was {l.OldHomeScore}:{l.OldAwayScore} before)")}.";
             }
             else if (l.IsHighConfidenceSet)
             {
-                message = $"🚀 [HIGH CONFIDENCE] <b>{l.TargetUserName}</b> marked their prediction " +
-                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on <b>{l.MatchSummary}</b> as high confidence.";
+                message = $"🚀 [HIGH CONFIDENCE] <b>{target}</b> marked their prediction " +
+                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on <b>{matchSummary}</b> as high confidence.";
             }
             else if (l.IsHighConfidenceRemoved)
             {
-                message = $"🚀 [HIGH CONFIDENCE REMOVED] <b>{l.TargetUserName}</b> removed high confidence from their prediction " +
-                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on <b>{l.MatchSummary}</b>.";
+                message = $"🚀 [HIGH CONFIDENCE REMOVED] <b>{target}</b> removed high confidence from their prediction " +
+                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> on <b>{matchSummary}</b>.";
             }
             else if (l.IsSafeLockTrigger)
             {
                 var outcome = l.NewHomeScore > l.NewAwayScore ? "Home Win"
                     : l.NewHomeScore < l.NewAwayScore ? "Away Win" : "Draw";
-                message = $"🔐 [SAFE LOCK] <b>{l.TargetUserName}</b>'s prediction was set to " +
-                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> (triggered by <b>{l.AdminName}</b> switching to {outcome})";
+                message = $"🔐 [SAFE LOCK] <b>{target}</b>'s prediction was set to " +
+                          $"<b>{l.NewHomeScore}:{l.NewAwayScore}</b> (triggered by <b>{admin}</b> switching to {outcome})";
             }
             else if (l.IsAdminUpdate)
             {
-                message = $"<span class='text-danger'>[ADMIN]</span> <b>{l.AdminName}</b> {(l.OldHomeScore == null ? "added" : "updated")} prediction for user <b>{l.TargetUserName}</b> " +
-                          $"on match <b>{l.MatchSummary}</b>. " +
+                message = $"<span class='text-danger'>[ADMIN]</span> <b>{admin}</b> {(l.OldHomeScore == null ? "added" : "updated")} prediction for user <b>{target}</b> " +
+                          $"on match <b>{matchSummary}</b>. " +
                           $"The prediction is now <b>{l.NewHomeScore}:{l.NewAwayScore}</b> " +
                           $"{(l.OldHomeScore == null ? "" : $"(was {l.OldHomeScore}:{l.OldAwayScore} before)")}.";
             }
             else
             {
-                message = $"<b>{l.AdminName}</b> {(l.OldHomeScore == null ? "added" : "updated")} their prediction " +
-                          $"on match <b>{l.MatchSummary}</b>. " +
+                message = $"<b>{admin}</b> {(l.OldHomeScore == null ? "added" : "updated")} their prediction " +
+                          $"on match <b>{matchSummary}</b>. " +
                           $"The prediction is now <b>{l.NewHomeScore}:{l.NewAwayScore}</b> " +
                           $"{(l.OldHomeScore == null ? "" : $"(was {l.OldHomeScore}:{l.OldAwayScore} before)")}.";
             }
 
             if (othersByLogId.TryGetValue(l.Id, out var others) && others.Count > 0)
-                message += $" Same prediction was already added by: {string.Join(", ", others)}.";
+                message += $" Same prediction was already added by: {string.Join(", ", others.Select(System.Net.WebUtility.HtmlEncode))}.";
 
             formattedLogs.Add(new { timestamp, message });
         }

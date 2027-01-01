@@ -7,6 +7,9 @@
 cicd/helm/env-config
 cicd/helm/appsettings.*
 
+# Local-only settings (test database connection string with password) – never commit
+Kajsmentkeri.Web/appsettings.Development.json
+
 # User-specific files
 *.rsuser
 *.suo

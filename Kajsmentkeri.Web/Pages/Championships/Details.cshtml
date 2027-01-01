@@ -1,829 +1,759 @@
-﻿@page "{id:guid}"
+@page "{id:guid}"
 @using Kajsmentkeri.Domain
 @using System
 @inject Kajsmentkeri.Application.Interfaces.ITimeService _timeService
 @model Kajsmentkeri.Web.Pages.Championships.DetailsModel
 @{
     ViewData["Title"] = $"{Model.Championship?.Name} ({Model.Championship?.Year})";
+    var champ = Model.Championship!;
+    var nowUtc = _timeService.UtcNow;
+    var me = Model.CurrentUserId;
+    var drawsOn = champ.IsDrawEnabled;
+    int RankOf(Guid id) => Model.UserRanks.GetValueOrDefault(id, int.MaxValue);
+    var myRank = me.HasValue ? Model.UserRanks.GetValueOrDefault(me.Value, 0) : 0;
+    var leaderEntry = Model.Leaderboard.FirstOrDefault();
+    var secondEntry = Model.Leaderboard.Skip(1).FirstOrDefault();
+    var myEntry = me.HasValue ? Model.Leaderboard.FirstOrDefault(e => e.UserId == me.Value) : null;
+    var myName = me.HasValue ? Model.Users.FirstOrDefault(u => u.UserId == me.Value)?.UserName : null;
+    var usersByRank = Model.Users.OrderBy(u => RankOf(u.UserId)).ThenBy(u => u.UserName).ToList();
+    var others = usersByRank.Where(u => u.UserId != me).ToList();
+    var maxLeaderboardRank = Model.UserRanks.Count > 0 ? Model.UserRanks.Values.Max() : 0;
+    var totalFinishedMatches = Model.Matches.Count(m => m.HomeScore.HasValue && m.AwayScore.HasValue);
+    var leaderName = Model.Leaderboard.FirstOrDefault()?.UserName ?? "???";
+    var trailingName = Model.Leaderboard.LastOrDefault()?.UserName ?? "???";
+    var currentUserHcLocked = me.HasValue && Model.PredictionMap
+        .Any(kvp => kvp.Key.UserId == me.Value && kvp.Value.IsHighConfidence && Model.IsPredictionLockedSync(kvp.Key.MatchId, me.Value));
+
+    var upcoming = Model.Matches.Where(m => m.StartTimeUtc > nowUtc).OrderBy(m => m.StartTimeUtc).ToList();
+    var inPlay = Model.Matches.Where(m => m.StartTimeUtc <= nowUtc && !(m.HomeScore.HasValue && m.AwayScore.HasValue)).OrderBy(m => m.StartTimeUtc).ToList();
+    var finished = Model.Matches.Where(m => m.HomeScore.HasValue && m.AwayScore.HasValue).OrderByDescending(m => m.StartTimeUtc).ToList();
+    var myMissing = me.HasValue ? upcoming.Count(m => !Model.PredictionMap.ContainsKey((m.Id, me.Value))) : 0;
+
+    // Shortest unique name prefix (min. 2 letters) for the spread-line markers: Rendecko → "Ren", Redwik → "Red".
+    var shortNames = new Dictionary<Guid, string>();
+    foreach (var u in Model.Users)
+    {
+        var n = u.UserName;
+        var len = Math.Min(2, n.Length);
+        while (len < n.Length && Model.Users.Any(o => o.UserId != u.UserId && o.UserName.StartsWith(n[..len], StringComparison.OrdinalIgnoreCase))) len++;
+        shortNames[u.UserId] = n[..len];
+    }
+    string Short(Guid userId, string fallback) => shortNames.TryGetValue(userId, out var s) ? s : fallback;
+
+    Prediction? PredOf(Match m, Guid userId) => Model.PredictionMap.TryGetValue((m.Id, userId), out var p) ? p : null;
+
+    // Before kick-off you only see players ranked above you (when the visibility rule is on).
+    bool CanSee(Match m, Guid userId)
+    {
+        if (m.StartTimeUtc <= nowUtc || userId == me) return true;
+        if (!me.HasValue) return false;
+        if (!Model.IsVisibilityRuleActive) return true;
+        return RankOf(userId) < RankOf(me.Value);
+    }
+
+    // Flag of the team this user predicted as championship winner (hidden until the championship starts).
+    void WinnerFlag(Guid userId)
+    {
+        var pred = Model.AllWinnerPredictions.FirstOrDefault(p => p.UserId == userId);
+        if (pred == null) return;
+        var showReal = Model.HasChampionshipStarted || pred.UserId == me;
+        var flagName = showReal ? pred.TeamName : "Unknown";
+        var flagTitle = showReal ? $"Predicted winner: {pred.TeamName}" : "Predicted winner: hidden";
+        <img src="/images/flags/@(flagName).png" class="kp-flag sm" alt="@flagTitle" title="@flagTitle" onerror="this.style.display='none'" />
+    }
+
+    // Previous champion / previous last place / high-confidence-used markers next to a user name.
+    void HonourBadges(Guid userId)
+    {
+        if (Model.PreviousChampionWinnerId == userId)
+        {
+            var label = $"Previous champion ({Model.PreviousChampionshipLabel})";
+            <span role="img" aria-label="@label" title="@label">👑</span>
+        }
+        if (Model.PreviousChampionLoserId == userId && Model.PreviousChampionLoserId != Model.PreviousChampionWinnerId)
+        {
+            var label = $"Previous last place ({Model.PreviousChampionshipLabel})";
+            <span role="img" aria-label="@label" title="@label">🤡</span>
+        }
+        if (champ.AllowHighConfidencePrediction && Model.PredictionMap.Any(kvp => kvp.Key.UserId == userId && kvp.Value.IsHighConfidence && Model.Matches.Any(m => m.Id == kvp.Key.MatchId && m.HomeScore.HasValue && m.AwayScore.HasValue)))
+        {
+            <span role="img" aria-label="High confidence prediction used" title="High confidence prediction used!">🚀</span>
+        }
+    }
+
+    void TeamSide(string team, bool away)
+    {
+        <span class="tm @(away ? "a" : "")">
+            @if (!away) { <img src="/images/flags/@(team).png" class="kp-flag" alt="" onerror="this.style.display='none'" /> }
+            <span class="full">@team</span><span class="code" aria-hidden="true">@TeamCode(team)</span>
+            @if (away) { <img src="/images/flags/@(team).png" class="kp-flag" alt="" onerror="this.style.display='none'" /> }
+        </span>
+    }
+
+    // Spread line: every pick placed at its winning margin. entries = (label, home, away, css)
+    void Spread(Match m, List<(string Label, int H, int A, string Css)> entries)
+    {
+        var cols = Enumerable.Range(0, 9).Select(_ => new List<(string Label, int H, int A, string Css)>()).ToList();
+        foreach (var e in entries) cols[Bucket(e.H, e.A)].Add(e);
+        var hasRes = m.HomeScore.HasValue && m.AwayScore.HasValue;
+        <div class="kp-spread kp-spread-v">
+            <div class="kp-axis @(drawsOn ? "draws" : "")" data-axis="@m.Id" role="img" aria-label="Picks by winning margin: @m.HomeTeam wins on the left, @m.AwayTeam wins on the right">
+                @for (var i = 0; i < 9; i++)
+                {
+                    <div class="@(i == 4 ? "mid" : "b")" data-b="@i">
+                        @foreach (var e in cols[i])
+                        {
+                            <span class="kp-tok @(e.H > e.A ? "" : e.H < e.A ? "a" : "d") @e.Css" title="@e.Label @(e.H):@(e.A)"><b>@e.Label</b> @(e.H):@(e.A)</span>
+                        }
+                    </div>
+                }
+                @if (hasRes)
+                {
+                    <span class="resmark" style="left: @(((Bucket(m.HomeScore!.Value, m.AwayScore!.Value) + 0.5) / 9 * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%" title="Result @m.HomeScore:@m.AwayScore"></span>
+                }
+            </div>
+            <div class="kp-scale @(drawsOn ? "draws" : "")" aria-hidden="true"><span>4+</span><span>3</span><span>2</span><span>1</span><span>@(drawsOn ? "draw" : "")</span><span>1</span><span>2</span><span>3</span><span>4+</span></div>
+            <div class="kp-ends"><span class="l"><i class="bi bi-caret-left-fill" aria-hidden="true"></i> @m.HomeTeam wins by</span><span class="r">@m.AwayTeam wins by <i class="bi bi-caret-right-fill" aria-hidden="true"></i></span></div>
+        </div>
+    }
+
+    // Your two score boxes for a match. Used in the match card and in your own column of the table.
+    async Task PickForm(Match m, Prediction? myPred, string extraClass)
+    {
+        <form method="post" class="ajax-prediction-form @extraClass" data-match="@m.Id">
+            <input type="hidden" name="id" value="@champ.Id" />
+            <input type="hidden" name="MatchId" value="@m.Id" />
+            <input type="hidden" name="PredictionInput" value="@myPred" />
+            <input class="score" data-part="h" inputmode="numeric" maxlength="2" autocomplete="off" value="@myPred?.PredictedHome" aria-label="Your pick: @m.HomeTeam goals" />
+            <span class="colon" aria-hidden="true">:</span>
+            <input class="score" data-part="a" inputmode="numeric" maxlength="2" autocomplete="off" value="@myPred?.PredictedAway" aria-label="Your pick: @m.AwayTeam goals" />
+            <button type="submit" class="visually-hidden">Save pick for @m.HomeTeam – @m.AwayTeam</button>
+            <span class="visually-hidden" data-cell-status aria-live="polite"></span>
+        </form>
+    }
+
+    void MatchName(Match m)
+    {
+        <img src="/images/flags/@(m.HomeTeam).png" class="kp-flag sm" alt="" onerror="this.style.display='none'" />
+        <span class="kp-full">@m.HomeTeam – @m.AwayTeam</span><span class="kp-code">@TeamCode(m.HomeTeam)–@TeamCode(m.AwayTeam)</span>
+        <img src="/images/flags/@(m.AwayTeam).png" class="kp-flag sm" alt="" onerror="this.style.display='none'" />
+    }
+
+    void MatchStrapInfo(Match m)
+    {
+        var bratislava = _timeService.ToBratislava(m.StartTimeUtc);
+        <span title="@GetMatchTooltip(m, leaderName, trailingName)">@bratislava.ToString("ddd d.M.") · @bratislava.ToString("HH:mm")
+            @if (m.IsFinalMatch == true) { <span class="kp-tag gold">Final</span> }
+            @if (m.IsBronzeMedalMatch == true) { <span class="kp-tag line">Bronze</span> }
+        </span>
+    }
 }
 
-<div class="row mb-3">
-    <div class="col-lg-8 col-md-7">
-        <h2 style="cursor: pointer;" onclick="showRules()" title="Click to see championship rules">
-            @(Model.Championship?.Type == ChampionshipType.Football ? "⚽" : "🏒")
-            @Model.Championship?.Name (@Model.Championship?.Year)
-            @if (Model.Championship?.IsTest == true)
-            {
-                <span class="badge bg-warning text-dark align-middle fs-6">TEST</span>
-            }
-            @if (Model.Championship?.IsChampionshipEnded == true)
-            {
-                <span class="badge bg-danger align-middle fs-6">ENDED</span>
-            }
-        </h2>
-        <p class="mb-0">@Model.Championship?.Description</p>
-    </div>
-    <div class="col-lg-4 col-md-5 mt-3 mt-md-0">
-        <div class="card bg-light border text-muted">
-            <div class="card-body p-2">
-                <h6 class="text-uppercase fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Quick Rules</h6>
-                <div style="font-size: 0.75rem;">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span>Match (Winner/Exact/Only):</span>
-                        <span class="fw-bold text-dark">@Model.Championship?.ScoringRules?.PointsForCorrectWinner / @Model.Championship?.ScoringRules?.PointsForExactScore / @Model.Championship?.ScoringRules?.PointsForOnlyCorrectWinner pts</span>
-                    </div>
-                    @if (Model.Championship?.SupportsChampionshipWinnerPrediction == true)
-                    {
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Champ (1st/2nd/3rd):</span>
-                            <span class="fw-bold text-dark">@Model.Championship?.ScoringRules?.PointsForChampionshipWinner / @Model.Championship?.ScoringRules?.PointsForChampionshipRunnerUp / @Model.Championship?.ScoringRules?.PointsForChampionshipThirdPlace pts</span>
-                        </div>
-                    }
-                    <div class="border-top pt-1 mt-1">
-                        <span class="d-block">Everyone pays <strong>€@Model.Championship!.EntryFee</strong> to winner.</span>
-                        @if (Model.Championship.LastPlacePaysDouble)
-                        {
-                            <span class="d-block">Last place pays <strong>€@(Model.Championship.EntryFee * 2)</strong>.</span>
-                        }
-                        @if (Model.Championship.RunnerUpPaysFree)
-                        {
-                            <span class="d-block">Runner-up pays <strong>€0</strong>.</span>
-                        }
-                    </div>
-                </div>
-            </div>
+@* ---------- title ---------- *@
+<div class="kp-hero">
+    <span class="kp-bar" aria-hidden="true">@(champ.Type == ChampionshipType.Football ? "⚽" : "🏒")</span>
+    <div class="kp-ttl">
+        <h1><button type="button" data-bs-toggle="modal" data-bs-target="#rulesModal" title="See championship rules">@champ.Name @champ.Year<span class="visually-hidden"> – show rules</span></button></h1>
+        <div class="kp-sub">
+            @if (champ.IsTest) { <span class="kp-tag gold">Test</span> }
+            @if (champ.IsChampionshipEnded) { <span class="kp-tag red">Ended</span> }
+            @if (!string.IsNullOrWhiteSpace(champ.Description)) { <span class="kp-desc">@champ.Description</span> }
+            <span>@totalFinishedMatches of @Model.Matches.Count matches played</span>
         </div>
     </div>
+</div>
+<div class="kp-ticker">
+    @if (leaderEntry != null && totalFinishedMatches > 0)
+    {
+        <span><b>@leaderEntry.UserName</b> leads@(secondEntry != null ? $" by {leaderEntry.TotalPoints - secondEntry.TotalPoints}" : "")</span>
+    }
+    @if (myEntry != null && leaderEntry != null && totalFinishedMatches > 0)
+    {
+        <span>You <b>@(myRank).</b>@(myRank > 1 ? $" (−{leaderEntry.TotalPoints - myEntry.TotalPoints})" : "")</span>
+    }
+    <span>Winner takes <b>€@champ.EntryFee</b> from everyone@(champ.LastPlacePaysDouble ? $" · last pays €{champ.EntryFee * 2}" : "")@(champ.RunnerUpPaysFree ? " · 2nd free" : "")</span>
+    <button type="button" data-bs-toggle="modal" data-bs-target="#rulesModal">Rules</button>
 </div>
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
         @TempData["SuccessMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
         @TempData["ErrorMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 
-@if (Model.CurrentUserId != null && !Model.IsCurrentUserParticipating && !Model.Championship!.IsChampionshipEnded)
+@if (me != null && !Model.IsCurrentUserParticipating && !champ.IsChampionshipEnded)
 {
-    <div class="d-grid mb-4">
-        <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#joinChampionshipModal">
-            🏆 Join the Championship
+    <div class="mt-3">
+        <button type="button" class="kp-btn red block" data-bs-toggle="modal" data-bs-target="#joinChampionshipModal" style="min-height:48px;font-size:15px">
+            <span aria-hidden="true">🏆</span> Join the championship
         </button>
     </div>
 }
 
 @if (Model.IsAdmin)
 {
-    <hr />
-}
-
-@if (Model.IsAdmin)
-{
-    <div class="mb-3 d-flex gap-2">
-        <a class="btn btn-primary" asp-page="/Matches/Add" asp-route-championshipId="@Model.Championship!.Id">
-            ➕ Add Match
-        </a>
-        <a class="btn btn-warning text-dark" asp-page="/Championships/Edit" asp-route-id="@Model.Championship!.Id">
-            ✏️ Edit Championship
-        </a>
-        @{
-            var decisiveMatches = Model.Matches.Where(m => m.IsFinalMatch == true || m.IsBronzeMedalMatch == true).ToList();
-            var allMatchesDone = decisiveMatches.Count > 0
-                ? decisiveMatches.All(m => m.HomeScore.HasValue && m.AwayScore.HasValue)
-                : Model.Matches.All(m => m.HomeScore.HasValue && m.AwayScore.HasValue);
-        }
-        @if (Model.Championship.SupportsChampionshipWinnerPrediction && !Model.Championship.IsChampionshipEnded && allMatchesDone)
+    var decisiveMatches = Model.Matches.Where(m => m.IsFinalMatch == true || m.IsBronzeMedalMatch == true).ToList();
+    var allMatchesDone = decisiveMatches.Count > 0
+        ? decisiveMatches.All(m => m.HomeScore.HasValue && m.AwayScore.HasValue)
+        : Model.Matches.All(m => m.HomeScore.HasValue && m.AwayScore.HasValue);
+    <div class="kp-toolbar" aria-label="Admin tools">
+        <a class="kp-btn sm" asp-page="/Matches/Add" asp-route-championshipId="@champ.Id"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add match</a>
+        <a class="kp-btn sm ghost" asp-page="/Championships/Edit" asp-route-id="@champ.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Edit championship</a>
+        @if (champ.SupportsChampionshipWinnerPrediction && !champ.IsChampionshipEnded && allMatchesDone)
         {
-            <button type="button" class="btn btn-danger ms-auto" data-bs-toggle="modal" data-bs-target="#endChampionshipModal">
-                🏁 End Championship
-            </button>
+            <button type="button" class="kp-btn sm red end" data-bs-toggle="modal" data-bs-target="#endChampionshipModal"><i class="bi bi-flag-fill" aria-hidden="true"></i> End championship</button>
         }
-        @if (Model.Championship.IsChampionshipEnded)
+        @if (champ.IsChampionshipEnded)
         {
-            <button type="button" class="btn btn-warning text-dark ms-auto" data-bs-toggle="modal" data-bs-target="#recalculateChampionshipModal">
-                🔄 Recalculate
-            </button>
+            <button type="button" class="kp-btn sm gold end" data-bs-toggle="modal" data-bs-target="#recalculateChampionshipModal"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Recalculate</button>
         }
     </div>
-    <hr />
 }
 
-    @if (Model.Championship.IsChampionshipEnded)
-    {
-        <div class="alert alert-info d-flex align-items-center mb-3">
-            <i class="bi bi-info-circle-fill me-2 fs-4"></i>
-            <div>
-                <strong>Championship has ended!</strong> <span>Check out the official results below unless you are the winner, then check your bank account.</span>
-            </div>
+@if (champ.IsChampionshipEnded && Model.Leaderboard.Any())
+{
+    var winner = Model.Leaderboard.First();
+    var isMe = me == winner.UserId;
+    <section class="kp-card mt-3" aria-labelledby="winnerHead">
+        <div class="kp-bug" style="grid-template-columns: auto minmax(0,1fr)">
+            <span class="tm" style="background:var(--kp-gold);color:var(--kp-ink)"><span aria-hidden="true">🏆</span></span>
+            <span class="tm" id="winnerHead"><span>Champion: @winner.UserName</span></span>
         </div>
-    }
-
-    @if (Model.Championship.IsChampionshipEnded && Model.Leaderboard.Any())
-    {
-        var winner = Model.Leaderboard.First();
-        var isMe = Model.CurrentUserId == winner.UserId;
-
-        <div class="card border-warning shadow-sm mb-4">
-            <div class="card-header bg-warning text-dark py-3 d-flex align-items-center">
-                <span class="fs-3 me-2">🏆</span>
-                <h3 class="h4 mb-0 fw-bold">Championship Winner: @winner.UserName</h3>
-            </div>
-            <div class="card-body">
-                <div class="row g-4">
-                     <!-- Payment Info -->
-                    <div class="col-md-12">
-                        @if (!string.IsNullOrEmpty(Model.Championship.WinnerIban))
-                        {
-                            <div class="alert alert-success">
-                                <h6 class="alert-heading fw-bold"><i class="bi bi-credit-card me-2"></i>Payment Details</h6>
-                                <p class="mb-1"><strong>IBAN:</strong> <span class="font-monospace user-select-all">@Model.Championship.WinnerIban</span></p>
-                                @if(!string.IsNullOrEmpty(Model.Championship.WinnerNote))
-                                {
-                                    <p class="mb-0"><strong>Note:</strong> @Model.Championship.WinnerNote</p>
-                                }
-                            </div>
-                        }
-                        else if (isMe)
-                        {
-                             <div class="alert alert-warning">
-                                <h6 class="alert-heading"><i class="bi bi-exclamation-circle me-2"></i>Action Required</h6>
-                                <p class="mb-2">Congratulations! Please provide your IBAN so others can pay you.</p>
-                                <form method="post" asp-page-handler="SubmitWinnerPaymentInfo">
-                                    <div class="mb-2">
-                                        <label asp-for="WinnerIban" class="form-label visually-hidden">IBAN</label>
-                                        <input asp-for="WinnerIban" class="form-control form-control-sm" placeholder="Enter your IBAN" required />
-                                    </div>
-                                    <div class="mb-2">
-                                        <label asp-for="WinnerNote" class="form-label visually-hidden">Note</label>
-                                        <input asp-for="WinnerNote" class="form-control form-control-sm" placeholder="Optional note (e.g. 'Revolut ok')" />
-                                    </div>
-                                    <button type="submit" class="btn btn-sm btn-dark w-100">Save Payment Info</button>
-                                </form>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="alert alert-light border text-center text-muted py-4">
-                                <i class="bi bi-hourglass-split fs-4 d-block mb-2"></i>
-                                <span>Waiting for the winner to provide payment details...</span>
-                            </div>
-                        }
-                        
-                        <div class="mt-3 text-center text-muted">
-                            <small>
-                                <i class="bi bi-info-circle me-1"></i>
-                                <strong>Payment Rules:</strong> Everyone owes the winner <strong>€@Model.Championship!.EntryFee</strong>@if (Model.Championship.LastPlacePaysDouble){<text>, except the last place player who owes <strong>€@(Model.Championship.EntryFee * 2)</strong></text>}.@if (Model.Championship.RunnerUpPaysFree){<text> The runner-up owes nothing.</text>}
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
-
-<div class="row">
-    <div class="col-lg-12">
-        <div class="d-flex align-items-center justify-content-between mt-3 mb-1">
-            <h5 class="mb-0">Leaderboard</h5>
-            <button type="button" id="toggleHiddenStats" class="btn btn-outline-secondary btn-sm" title="Show/hide advanced stats">
-                🔬 <span id="toggleHiddenStatsLabel">Show hidden stats</span>
-            </button>
-        </div>
-        <table class="table table-bordered table-sm table-striped text-center align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>#</th>
-                    <th>Name</th>
-                    <th>Points</th>
-                    <th>Match winners</th>
-                    <th>One-goal misses</th>
-                    <th>Luckers</th>
-                    <th>Only ones</th>
-                    <th class="hidden-stat d-none">Only one tries</th>
-                    <th class="hidden-stat d-none">Rarity pts</th>
-                    <th class="hidden-stat d-none">
-                        Score diff
-                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline"
-                                data-bs-toggle="popover" data-bs-placement="top" data-bs-trigger="focus"
-                                data-bs-content="How far off was your predicted margin of victory, added up across all matches. Example: result was 3:1 (won by 2) and you predicted 2:0 (won by 2) → 0. Result 3:1 and you predicted 1:0 (won by 1) → 1. Lower is better."
-                                title="Score Difference">ℹ️</button>
-                    </th>
-                    <th class="hidden-stat d-none">
-                        Exact diff
-                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline"
-                                data-bs-toggle="popover" data-bs-placement="top" data-bs-trigger="focus"
-                                data-bs-content="How many total goals were you off across all matches, counting each side separately. Example: result was 3:1 and you predicted 2:0 → off by 1 on home + 1 on away = 2. Result 3:1 and you predicted 3:2 → off by 0 + 1 = 1. Lower is better."
-                                title="Exact Difference">ℹ️</button>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.MotivationalText != null)
+        <div class="kp-box"><div class="bd">
+            @if (!string.IsNullOrEmpty(champ.WinnerIban))
+            {
+                <p class="mb-1"><strong>Pay to IBAN:</strong> <span class="font-monospace user-select-all">@champ.WinnerIban</span></p>
+                @if (!string.IsNullOrEmpty(champ.WinnerNote))
                 {
-                    <tr class="table-warning">
-                        <td colspan="20" class="text-start fst-italic px-3 py-2" style="font-size: 0.85rem;">💬 @Model.MotivationalText</td>
-                    </tr>
+                    <p class="mb-1"><strong>Note:</strong> @champ.WinnerNote</p>
                 }
-                @{
-                    var maxLeaderboardRank = Model.UserRanks.Count > 0 ? Model.UserRanks.Values.Max() : 0;
-                }
-                @for (int i = 0; i < Model.Leaderboard.Count; i++)
-                {
-                    var entry = Model.Leaderboard[i];
-                    var rank = Model.UserRanks.GetValueOrDefault(entry.UserId, i + 1);
+            }
+            else if (isMe)
+            {
+                <p class="mb-2"><strong>Congratulations!</strong> Add your IBAN so the others can pay you.</p>
+                <form method="post" asp-page-handler="SubmitWinnerPaymentInfo" class="d-grid gap-2" style="max-width:420px">
+                    <label asp-for="WinnerIban" class="visually-hidden">IBAN</label>
+                    <input asp-for="WinnerIban" class="form-control" placeholder="Your IBAN" required />
+                    <label asp-for="WinnerNote" class="visually-hidden">Note</label>
+                    <input asp-for="WinnerNote" class="form-control" placeholder="Optional note (e.g. 'Revolut ok')" />
+                    <button type="submit" class="kp-btn">Save payment info</button>
+                </form>
+            }
+            else
+            {
+                <p class="mb-1 text-muted">Waiting for @winner.UserName to add payment details…</p>
+            }
+            <p class="mb-0 mt-2 small text-muted">Everyone owes the winner <strong>€@champ.EntryFee</strong>@if (champ.LastPlacePaysDouble){<text>, the last place owes <strong>€@(champ.EntryFee * 2)</strong></text>}.@if (champ.RunnerUpPaysFree){<text> The runner-up owes nothing.</text>}</p>
+        </div></div>
+    </section>
+}
 
-                    var nameCellClass = rank switch
-                    {
-                        1 => "bg-warning text-dark",
-                        2 => "bg-light text-dark border border-secondary",
-                        3 => "bg-warning bg-opacity-50 text-dark",
-                        _ => ""
-                    };
-
-                    var totalFinishedMatches = Model.Matches.Count(m => m.HomeScore.HasValue && m.AwayScore.HasValue);
-                    var winnersPercentage = totalFinishedMatches > 0
-                        ? (double)entry.CorrectWinners / totalFinishedMatches * 100
-                        : 0;
-
-                    Model.UserDiffStats.TryGetValue(entry.UserId, out var diff);
-
-                    <tr>
-                        <td>@($"{(rank == 1 ? "🥇 " : rank == 2 ? "🥈 " : rank == 3 ? "🥉 " : rank == maxLeaderboardRank && maxLeaderboardRank > 3 ? "💩 " : rank.ToString())}")</td>
-                        <td class="@nameCellClass">
-                            @if (Model.CurrentUserId == entry.UserId)
-                            {
-                                <span>👉</span>
-                            }
-                            @{
-                                var userWinnerPred = Model.AllWinnerPredictions.FirstOrDefault(p => p.UserId == entry.UserId);
-                            }
-                            @if (userWinnerPred != null)
-                            {
-                                var showRealFlag1 = Model.HasChampionshipStarted || userWinnerPred.UserId == Model.CurrentUserId;
-                                var flagName1 = showRealFlag1 ? userWinnerPred.TeamName : "Unknown";
-                                var flagTitle1 = showRealFlag1 ? $"Predicted winner: {userWinnerPred.TeamName}" : "Predicted winner: hidden";
-                                <img src="/images/flags/@(flagName1).png" class="team-flag me-1" alt="@flagName1" title="@flagTitle1" onerror="this.style.display='none'" />
-                            }
-                            @entry.UserName
-                            @if (Model.PreviousChampionWinnerId == entry.UserId)
-                            {
-                                <span title="Previous champion (@Model.PreviousChampionshipLabel)" style="font-size: 0.8em; cursor: help;">👑</span>
-                            }
-                            @if (Model.PreviousChampionLoserId == entry.UserId && Model.PreviousChampionLoserId != Model.PreviousChampionWinnerId)
-                            {
-                                <span title="Previous last place (@Model.PreviousChampionshipLabel)" style="font-size: 0.8em; cursor: help;">🤡</span>
-                            }
-                            @if (Model.Championship?.AllowHighConfidencePrediction == true && Model.PredictionMap.Any(kvp => kvp.Key.UserId == entry.UserId && kvp.Value.IsHighConfidence && Model.Matches.Any(m => m.Id == kvp.Key.MatchId && m.HomeScore.HasValue && m.AwayScore.HasValue)))
-                            {
-                                <span title="High confidence prediction used!" style="cursor: help;">🚀</span>
-                            }
-                            @if (Model.CurrentUserId == entry.UserId)
-                            {
-                                <span>👈</span>
-                            }
-                        </td>
-                        <th>@entry.TotalPoints</th>
-                        <td title="@entry.CorrectWinners/@totalFinishedMatches (@winnersPercentage.ToString("0")% success)">@entry.CorrectWinners</td>
-                        <td>@entry.OneGoalMisses</td>
-                        <td>@entry.ExactScores</td>
-                        <td>@entry.OnlyCorrect</td>
-                        <td class="hidden-stat d-none">@entry.OnlyOneTries</td>
-                        <td class="hidden-stat d-none">@(Model.Championship?.ScoringRules?.RarityPointsBonus > 0 ? entry.RarityPoints.ToString("0.####") : "—")</td>
-                        <td class="hidden-stat d-none">@diff.ScoreDiff</td>
-                        <td class="hidden-stat d-none">@diff.ExactDiff</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="kp-viewbar">
+    <span class="lbl" id="viewLbl">Show matches as</span>
+    <div class="kp-views" role="group" aria-labelledby="viewLbl">
+        <button type="button" data-view="panel" aria-pressed="true">Panel</button>
+        <button type="button" data-view="spread" aria-pressed="false">Spread</button>
+        <button type="button" data-view="table" aria-pressed="false">Table</button>
     </div>
 </div>
 
-@if (Model.Championship!.SupportsChampionshipWinnerPrediction && Model.CurrentUserId != null && Model.IsCurrentUserParticipating)
-{
-    <div class="card bg-light mb-4">
-        <div class="card-body">
-            <h5 class="card-title">Championship Winner Prediction</h5>
-            <div class="row align-items-center">
-                <div class="col-md-6">
-                    @if (Model.MyWinnerPrediction != null)
+<div class="kp-det" id="kpMain" data-kp-view="panel">
+<div class="call">
+
+    @* ---------- classic table: every pick, every player ---------- *@
+    <section class="kp-table-v" aria-labelledby="tableHead">
+        <h2 class="kp-h2" id="tableHead">Every pick <small><i class="bi bi-lock-fill" aria-hidden="true"></i> = hidden until kick-off@(me.HasValue && Model.IsCurrentUserParticipating && (upcoming.Any() || inPlay.Any()) ? " · type in your own column" : "")</small></h2>
+        <div class="kp-legend"><span class="kp-chip o-winner">Winner</span><span class="kp-chip o-exact">Exact</span><span class="kp-chip o-only">Only one right</span><span class="kp-chip o-only-exact">Only + exact</span><span class="kp-chip o-miss">No points</span></div>
+        <div class="kp-grid-wrap" tabindex="0" role="region" aria-label="All picks of all players">
+            <table class="kp-grid">
+                <thead><tr><th scope="col">Match</th><th scope="col">Result</th>
+                    @foreach (var u in usersByRank)
                     {
-                        <p class="mb-0">
-                            Your prediction: <strong>@Model.MyWinnerPrediction.TeamName</strong>
-                            @if (Model.Championship.IsChampionshipEnded)
+                        <th scope="col" class="@(u.UserId == me ? "me" : "")">@u.UserName</th>
+                    }
+                </tr></thead>
+                <tbody>
+                @foreach (var m in Model.Matches)
+                {
+                    var hasRes = m.HomeScore.HasValue && m.AwayScore.HasValue;
+                    var rowStarted = m.StartTimeUtc <= nowUtc;
+                    var rowCanPick = me.HasValue && Model.IsCurrentUserParticipating && !Model.IsPredictionLockedSync(m.Id, me.Value);
+                    <tr class="@(m.LineAfter ? "line-after" : "")">
+                        <th scope="row">
+                            @if (rowStarted)
                             {
-                                <span class="ms-2 badge @(Model.MyWinnerPrediction.PointsAwarded > 0 ? "bg-success" : "bg-danger")">
-                                    @(Model.MyWinnerPrediction.PointsAwarded ?? 0) points
-                                </span>
+                                <button type="button" class="kp-link audit-log-btn" data-match-id="@m.Id" data-match-name="@m.HomeTeam - @m.AwayTeam" title="Prediction change history">@{ MatchName(m); }</button>
                             }
-                        </p>
-                    }
-                    else if (!Model.Championship.IsChampionshipEnded)
-                    {
-                        <p class="mb-0 text-muted italic">You haven't made a winner prediction yet.</p>
-                    }
-                </div>
-                <div class="col-md-6 text-md-end">
-                    @{
-                        var firstMatchStartTime = Model.Matches.FirstOrDefault()?.StartTimeUtc ?? DateTime.MaxValue;
-                        var canChangeWinnerPrediction = !Model.Championship.IsChampionshipEnded && firstMatchStartTime > _timeService.UtcNow;
-                    }
-
-                    @if (canChangeWinnerPrediction)
-                    {
-                        <form method="post" asp-page-handler="SubmitWinnerPrediction" class="d-flex gap-2 justify-content-md-end">
-                            <select asp-for="WinnerTeamName" class="form-select form-select-sm w-auto">
-                                <option value="">Select Team...</option>
-                                @foreach (var team in Model.AllTeams)
-                                {
-                                    <option value="@team" selected="@(Model.MyWinnerPrediction?.TeamName == team ? "selected" : null)">@team</option>
-                                }
-                            </select>
-                            <button type="submit" class="btn btn-sm btn-primary">Save Prediction</button>
-                        </form>
-                    }
-                    else if (!Model.Championship.IsChampionshipEnded)
-                    {
-                        <span class="badge bg-secondary">Locked (Championship Started)</span>
-                    }
-                </div>
-            </div>
-            
-            @if (Model.Championship.IsChampionshipEnded)
-            {
-                <div class="mt-3">
-                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#allWinnerPredictions">
-                        Show all user predictions
-                    </button>
-                    <div class="collapse mt-2" id="allWinnerPredictions">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Predicted Winner</th>
-                                    <th>Points</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var pred in Model.AllWinnerPredictions.OrderByDescending(p => p.PointsAwarded))
-                                {
-                                    <tr>
-                                        <td>
-                                            @{
-                                                var userWinnerPredSummary = Model.AllWinnerPredictions.FirstOrDefault(p => p.UserId == pred.UserId);
-                                            }
-                                            @if (userWinnerPredSummary != null)
-                                            {
-                                                var showRealFlag3 = Model.HasChampionshipStarted || userWinnerPredSummary.UserId == Model.CurrentUserId;
-                                                var flagName3 = showRealFlag3 ? userWinnerPredSummary.TeamName : "Unknown";
-                                                var flagTitle3 = showRealFlag3 ? $"Predicted winner: {userWinnerPredSummary.TeamName}" : "Predicted winner: hidden";
-                                                <img src="/images/flags/@(flagName3).png" class="team-flag me-1" alt="@flagName3" title="@flagTitle3" onerror="this.style.display='none'" />
-                                            }
-                                            @Model.Users.FirstOrDefault(u => u.UserId == pred.UserId)?.UserName
-                                        </td>
-                                        <td>@pred.TeamName</td>
-                                        <td><strong>@pred.PointsAwarded</strong></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            }
-        </div>
-    </div>
-}
-
-<hr />
-
-<div class="d-flex align-items-center flex-wrap gap-2 mb-3">
-    <span class="text-muted small fw-semibold">Participants (@Model.ParticipantUserIds.Count):</span>
-    @foreach (var participantUser in Model.Users.Where(u => Model.ParticipantUserIds.Contains(u.UserId)))
-    {
-        <span class="badge bg-secondary">@participantUser.UserName</span>
-    }
-    @if (!Model.ParticipantUserIds.Any())
-    {
-        <span class="text-muted small fst-italic">No participants yet.</span>
-    }
-</div>
-
-<table class="table table-bordered table-sm table-striped text-center align-middle">
-    <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
-        <tr>
-            <th>Match</th>
-            <th>Date</th>
-            <th>Result</th>
-            @foreach (var user in Model.Users)
-            {
-                <th>
-                    @{
-                        var userWinnerPredHeader = Model.AllWinnerPredictions.FirstOrDefault(p => p.UserId == user.UserId);
-                    }
-                    @if (userWinnerPredHeader != null)
-                    {
-                        var showRealFlag2 = Model.HasChampionshipStarted || userWinnerPredHeader.UserId == Model.CurrentUserId;
-                        var flagName2 = showRealFlag2 ? userWinnerPredHeader.TeamName : "Unknown";
-                        var flagTitle2 = showRealFlag2 ? $"Predicted winner: {userWinnerPredHeader.TeamName}" : "Predicted winner: hidden";
-                        <img src="/images/flags/@(flagName2).png" class="team-flag me-1" alt="@flagName2" title="@flagTitle2" onerror="this.style.display='none'" />
-                    }
-                    @user.UserName
-                    @if (Model.PreviousChampionWinnerId == user.UserId)
-                    {
-                        <span title="Previous champion (@Model.PreviousChampionshipLabel)" style="font-size: 0.8em; cursor: help;">👑</span>
-                    }
-                    @if (Model.PreviousChampionLoserId == user.UserId && Model.PreviousChampionLoserId != Model.PreviousChampionWinnerId)
-                    {
-                        <span title="Previous last place (@Model.PreviousChampionshipLabel)" style="font-size: 0.8em; cursor: help;">🤡</span>
-                    }
-                    @if (Model.Championship?.AllowHighConfidencePrediction == true && Model.PredictionMap.Any(kvp => kvp.Key.UserId == user.UserId && kvp.Value.IsHighConfidence && Model.Matches.Any(m => m.Id == kvp.Key.MatchId && m.HomeScore.HasValue && m.AwayScore.HasValue)))
-                    {
-                        <span title="High confidence prediction used!" style="cursor: help;">🚀</span>
-                    }
-                </th>
-            }
-        </tr>
-    </thead>
-    <tbody>
-        @{
-            var leaderName = Model.Leaderboard.FirstOrDefault()?.UserName ?? "???";
-            var trailingName = Model.Leaderboard.LastOrDefault()?.UserName ?? "???";
-            var currentUserHcLocked = Model.CurrentUserId.HasValue && Model.PredictionMap
-                .Any(kvp => kvp.Key.UserId == Model.CurrentUserId.Value
-                         && kvp.Value.IsHighConfidence
-                         && Model.IsPredictionLockedSync(kvp.Key.MatchId, Model.CurrentUserId.Value));
-        }
-        @foreach (var match in Model.Matches)
-        {
-            var hasResult = match.HomeScore != null && match.AwayScore != null;
-            var matchStarted = match.StartTimeUtc <= _timeService.UtcNow;
-            var tooltip = GetMatchTooltip(match, leaderName, trailingName);
-            Prediction? myMatchPrediction = null;
-            if (Model.CurrentUserId.HasValue)
-                Model.PredictionMap.TryGetValue((match.Id, Model.CurrentUserId.Value), out myMatchPrediction);
-            var isMyHighConfidenceRow = myMatchPrediction?.IsHighConfidence == true;
-            var myPredLocked = Model.CurrentUserId.HasValue && Model.IsPredictionLockedSync(match.Id, Model.CurrentUserId.Value);
-            var canToggleHCForRow = Model.CurrentUserId.HasValue && !myPredLocked && myMatchPrediction != null && Model.Championship!.AllowHighConfidencePrediction && !currentUserHcLocked;
-            <tr class="@(match.LineAfter ? "match-line-after" : "")" title="@(isMyHighConfidenceRow ? "Your high confidence prediction!" : "")" style="@(isMyHighConfidenceRow ? "outline: 2px solid #fd7e14; outline-offset: -1px;" : "")">
-                @{
-                    var matchNameCellClass = match.IsFinalMatch == true ? "bg-warning text-dark"
-                        : match.IsBronzeMedalMatch == true ? "bg-warning bg-opacity-50 text-dark"
-                        : "";
+                            else { MatchName(m); }
+                        </th>
+                        <td class="res">@(hasRes ? $"{m.HomeScore}:{m.AwayScore}" : _timeService.ToBratislava(m.StartTimeUtc).ToString("d.M. HH:mm"))</td>
+                        @foreach (var u in usersByRank)
+                        {
+                            var p = PredOf(m, u.UserId);
+                            var kind = hasRes && p != null ? OutcomeKind(p) : "";
+                            <td class="@(kind.Length > 0 ? "o-" + kind : "") @(u.UserId == me ? "me" : "")">
+                                @if (u.UserId == me && rowCanPick && !hasRes) { await PickForm(m, p, "kp-cellpick"); }
+                                else if (p == null) { <span class="text-muted">–</span> }
+                                else if (!CanSee(m, u.UserId)) { <i class="bi bi-lock-fill text-muted" role="img" aria-label="hidden until kick-off"></i> }
+                                else { <text>@(p.IsHighConfidence ? "🚀 " : "")@p@(p.OneGoalMiss ? " 🎯" : "")</text> }
+                            </td>
+                        }
+                    </tr>
                 }
-                <td class="@matchNameCellClass">
-                    <div class="d-flex align-items-center justify-content-center">
-                        @if (matchStarted)
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="kp-cards-v">
+    @if (upcoming.Any())
+    {
+        <h2 class="kp-h2">Make your call <small>@(me.HasValue && Model.IsCurrentUserParticipating ? (myMissing == 0 ? "all picks in" : $"{myMissing} missing") + " · " : "")you see picks of players ranked above you</small></h2>
+    }
+    @foreach (var m in upcoming)
+    {
+        var myPred = me.HasValue ? PredOf(m, me.Value) : null;
+        var myLocked = me.HasValue && Model.IsPredictionLockedSync(m.Id, me.Value);
+        var canEdit = me.HasValue && !myLocked && Model.IsCurrentUserParticipating;
+        var isMyHc = myPred?.IsHighConfidence == true;
+        var canToggleHc = canEdit && myPred != null && champ.AllowHighConfidencePrediction && !currentUserHcLocked;
+        var isFinalM = m.IsFinalMatch == true; var isBronzeM = m.IsBronzeMedalMatch == true;
+        var canShowSafeLock = me.HasValue && Model.SafeLockMatchIds.Contains(m.Id) && !myLocked
+            && (isBronzeM || (isFinalM && Model.BronzeMedalMatchResultAvailable)) && Model.EligibleTrackedUsers.Count > 0;
+        var hasSafeLock = Model.CurrentUserSafeLocks.ContainsKey(m.Id);
+        // Your own deadline: from the rule's start, the leader closes 10 min early and last place 5 min late.
+        var myDeadlineUtc = m.StartTimeUtc;
+        if (me.HasValue && !Model.FirstMatchesIds.Contains(m.Id))
+        {
+            if (Model.LeaderUserIds.Contains(me.Value)) myDeadlineUtc = myDeadlineUtc.AddMinutes(-10);
+            if (Model.TailUserIds.Contains(me.Value)) myDeadlineUtc = myDeadlineUtc.AddMinutes(5);
+        }
+        var minutesLeft = (int)Math.Floor((myDeadlineUtc - nowUtc).TotalMinutes);
+        var deadlineIso = myDeadlineUtc.ToString("yyyy-MM-ddTHH:mm:ss") + "Z";
+        var vis = others.Where(u => PredOf(m, u.UserId) != null && CanSee(m, u.UserId)).ToList();
+        var hid = others.Where(u => PredOf(m, u.UserId) != null && !CanSee(m, u.UserId)).ToList();
+        var notYet = others.Where(u => PredOf(m, u.UserId) == null).ToList();
+        var homeN = vis.Count(u => PredOf(m, u.UserId)!.PredictedHome > PredOf(m, u.UserId)!.PredictedAway);
+        var awayN = vis.Count(u => PredOf(m, u.UserId)!.PredictedHome < PredOf(m, u.UserId)!.PredictedAway);
+        var drawN = vis.Count - homeN - awayN;
+        var lonely = vis.Count == 0 ? null : homeN == 0 ? m.HomeTeam : awayN == 0 ? m.AwayTeam : null;
+        var spread = vis.Select(u => { var p = PredOf(m, u.UserId)!; return (Short(u.UserId, u.UserName), p.PredictedHome, p.PredictedAway, ""); }).ToList();
+        if (myPred != null) { spread.Add(("You", myPred.PredictedHome, myPred.PredictedAway, "you")); }
+
+        <article class="kp-card @(isMyHc ? "hc" : "")" id="m-@m.Id" data-match="@m.Id">
+            <div class="kp-bug">
+                @{ TeamSide(m.HomeTeam, false); }
+                <span class="mid">
+                    @if (canEdit)
+                    {
+                        await PickForm(m, myPred, "");
+                    }
+                    else if (myPred != null)
+                    {
+                        <span class="res" title="Your pick (locked)">@myPred</span>
+                    }
+                    else if (me.HasValue && !Model.IsCurrentUserParticipating)
+                    {
+                        <span class="lock">Join to<br />pick</span>
+                    }
+                    else if (!me.HasValue)
+                    {
+                        <span class="lock">Log in<br />to pick</span>
+                    }
+                    else
+                    {
+                        <span class="lock">Closed</span>
+                    }
+                </span>
+                @{ TeamSide(m.AwayTeam, true); }
+            </div>
+            <div class="kp-strap">
+                @{ MatchStrapInfo(m); }
+                @if (canEdit && myPred == null && minutesLeft < 120)
+                {
+                    <span class="live" data-saved data-deadline="@deadlineIso">Closes in @fmtMinutes(minutesLeft)</span>
+                }
+                else
+                {
+                    <span class="sv" data-saved data-deadline="@(canEdit && myPred == null ? deadlineIso : null)">@(myPred != null ? "Saved ✓" : canEdit ? $"closes in {fmtMinutes(minutesLeft)}" : "")</span>
+                }
+                @if (canToggleHc || canShowSafeLock || hasSafeLock)
+                {
+                    <span class="acts">
+                        @if (canToggleHc)
                         {
-                            <div class="d-flex align-items-center" onclick="showAuditLogs('@match.Id', '@match.HomeTeam - @match.AwayTeam')" style="cursor: pointer;" title="Prediction change history">
-                                <img src="/images/flags/@(match.HomeTeam).png" class="team-flag me-2" alt="" onerror="this.style.display='none'" />
-                                <span class="text-primary text-decoration-none">@match.HomeTeam - @match.AwayTeam</span>
-                                <img src="/images/flags/@(match.AwayTeam).png" class="team-flag ms-2" alt="" onerror="this.style.display='none'" />
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="d-flex align-items-center">
-                                <img src="/images/flags/@(match.HomeTeam).png" class="team-flag me-2" alt="" onerror="this.style.display='none'" />
-                                <span class="text-dark text-decoration-none">@match.HomeTeam - @match.AwayTeam</span>
-                                <img src="/images/flags/@(match.AwayTeam).png" class="team-flag ms-2" alt="" onerror="this.style.display='none'" />
-                            </div>
-                        }
-                        @if (canToggleHCForRow)
-                        {
-                            <button type="button"
-                                    class="btn btn-sm ms-2 high-confidence-toggle match-rocket-btn @(myMatchPrediction?.IsHighConfidence == true ? "btn-warning" : "btn-outline-secondary")"
-                                    data-match-id="@match.Id"
-                                    data-championship-id="@Model.Championship!.Id"
-                                    title="@(myMatchPrediction?.IsHighConfidence == true ? "Clear high confidence" : "Mark as high confidence (doubles your points!)")">
-                                🚀
-                            </button>
-                        }
-                        @{
-                            var isFinalMatch = match.IsFinalMatch == true;
-                            var isBronzeMatch = match.IsBronzeMedalMatch == true;
-                            var matchAvailableForSafeLock = isBronzeMatch || (isFinalMatch && Model.BronzeMedalMatchResultAvailable);
-                            var canShowSafeLock = Model.CurrentUserId.HasValue
-                                && Model.SafeLockMatchIds.Contains(match.Id)
-                                && !myPredLocked
-                                && matchAvailableForSafeLock
-                                && Model.EligibleTrackedUsers.Count > 0;
-                            var hasSafeLock = Model.CurrentUserSafeLocks.ContainsKey(match.Id);
+                            var hcLabel = isMyHc ? "Clear high confidence" : "Mark as high confidence (doubles your points!)";
+                            <button type="button" class="high-confidence-toggle @(isMyHc ? "on" : "")" data-match-id="@m.Id" data-championship-id="@champ.Id" aria-pressed="@(isMyHc ? "true" : "false")" aria-label="@hcLabel" title="@hcLabel"><span aria-hidden="true">🚀</span> ×2</button>
                         }
                         @if (canShowSafeLock || hasSafeLock)
                         {
-                            <button type="button"
-                                    class="btn btn-sm ms-2 safe-lock-btn @(hasSafeLock ? "btn-success safe-lock-active" : "btn-outline-secondary")"
-                                    data-match-id="@match.Id"
-                                    data-home-team="@match.HomeTeam"
-                                    data-away-team="@match.AwayTeam"
-                                    disabled="@(myPredLocked ? "disabled" : null)"
-                                    title="@(myPredLocked ? "Safe Lock locked – no longer editable" : hasSafeLock ? "Safe Lock active – click to edit" : "Set Safe Lock")"
-                                    onclick="@(myPredLocked ? "" : $"openSafeLockModal('{match.Id}', '{match.HomeTeam}', '{match.AwayTeam}')")">
-                                🔐
-                            </button>
+                            var slLabel = myLocked ? "Safe Lock locked – no longer editable" : hasSafeLock ? "Safe Lock active – click to edit" : "Set Safe Lock";
+                            <button type="button" class="safe-lock-btn @(hasSafeLock ? "on safe-lock-active" : "")" data-match-id="@m.Id" data-home-team="@m.HomeTeam" data-away-team="@m.AwayTeam" disabled="@(myLocked ? "disabled" : null)" aria-label="@slLabel" title="@slLabel"><span aria-hidden="true">🔐</span></button>
                         }
-                    </div>
-                </td>
-                <td title="@tooltip">@GetStartTimeString(match.StartTimeUtc)</td>
+                    </span>
+                }
+            </div>
 
-                <!-- RESULT -->
-                <th>
-                    @{
-                        var result = hasResult ? $"{match.HomeScore}:{match.AwayScore}" : "";
-                        var resultCellId = $"result-{match.Id}";
-                    }
-
-                    @if (hasResult)
+            <div class="kp-panel-v">
+                <div class="kp-panel-h">The panel <small>@vis.Count visible · @hid.Count hidden till face-off · @notYet.Count still thinking</small></div>
+                <div class="kp-panel" tabindex="0" role="list" aria-label="Picks for @m.HomeTeam – @m.AwayTeam">
+                    @if (me.HasValue && Model.IsCurrentUserParticipating)
                     {
-                        <div id="@resultCellId-display">
-                            <span>@result</span>
-                            @if (Model.CurrentUserId != null && matchStarted)
-                            {
-                                <button type="button" class="btn btn-warning btn-sm ms-1" onclick="showEdit('@resultCellId')">
-                                    ✏️
-                                </button>
-                            }
-                        </div>
-
-                        @if (Model.CurrentUserId != null && matchStarted)
-                        {
-                            <form id="@resultCellId-form" asp-page-handler="UpdateResult" method="post" class="d-none" style="display: flex; gap: 0.25rem;">
-                                <input type="hidden" name="id" value="@Model.Championship!.Id" />
-                                <input type="hidden" name="MatchId" value="@match.Id" />
-                                <input name="ResultInput" class="form-control form-control-sm" style="width: 60px;" value="@result" />
-                                <button type="submit" class="btn btn-sm btn-success">✔</button>
-                            </form>
-                        }
+                        <div class="kp-plate you" role="listitem"><span class="rk"><span>@(myRank > 0 ? myRank + "." : "")</span><span>YOU</span></span><span class="sc" data-my-plate="@m.Id">@(myPred?.ToString() ?? "–:–")</span><span class="nm">@myName</span><span class="bk @(myPred == null ? "" : myPred.PredictedHome > myPred.PredictedAway ? "h" : myPred.PredictedHome < myPred.PredictedAway ? "a" : "d")" data-my-side="@m.Id"></span></div>
                     }
-                    else if (Model.CurrentUserId != null && matchStarted)
+                    @foreach (var u in vis)
                     {
-                        <form asp-page-handler="UpdateResult" method="post" style="display: flex; gap: 0.25rem;">
-                            <input type="hidden" name="id" value="@Model.Championship!.Id" />
-                            <input type="hidden" name="MatchId" value="@match.Id" />
-                            <input name="ResultInput" class="form-control form-control-sm" style="width: 60px;" placeholder="3:2" />
-                            <button type="submit" class="btn btn-sm btn-success">✔</button>
+                        var p = PredOf(m, u.UserId)!;
+                        var safeLocked = Model.SafeLockOwnersByMatch.TryGetValue(m.Id, out var owners) && owners.Contains(u.UserId);
+                        <div class="kp-plate" role="listitem"><span class="rk"><span>@RankOf(u.UserId).</span><span>@{ HonourBadges(u.UserId); }@(safeLocked ? "🔐" : "")</span></span><span class="sc">@p</span><span class="nm">@u.UserName</span><span class="bk @(p.PredictedHome > p.PredictedAway ? "h" : p.PredictedHome < p.PredictedAway ? "a" : "d")"></span></div>
+                    }
+                    @foreach (var u in hid)
+                    {
+                        <div class="kp-plate hid" role="listitem"><span class="rk"><span>@RankOf(u.UserId).</span><span></span></span><span class="sc"><i class="bi bi-lock-fill" role="img" aria-label="hidden until kick-off"></i></span><span class="nm">@u.UserName</span><span class="bk"></span></div>
+                    }
+                    @foreach (var u in notYet)
+                    {
+                        <div class="kp-plate wait" role="listitem"><span class="rk"><span>@(RankOf(u.UserId) == int.MaxValue ? "" : RankOf(u.UserId) + ".")</span><span></span></span><span class="sc" role="img" aria-label="no pick yet">…</span><span class="nm">@u.UserName</span><span class="bk"></span></div>
+                    }
+                </div>
+                @if (vis.Count > 0)
+                {
+                    <div class="kp-lean"><span>@TeamCode(m.HomeTeam) @homeN</span>
+                        <span class="track" role="img" aria-label="Picks you can see: @homeN back @m.HomeTeam, @awayN back @m.AwayTeam@(drawN > 0 ? $", {drawN} a draw" : "")"><i style="flex:@homeN;background:#6b7280"></i>@if (drawN > 0) {<i style="flex:@drawN;background:var(--kp-gold)"></i>}<i style="flex:@awayN;background:var(--kp-blue)"></i></span>
+                        <span>@awayN @TeamCode(m.AwayTeam)</span></div>
+                }
+            </div>
+            @{ Spread(m, spread); }
+            @if (lonely != null)
+            {
+                <div class="kp-say"><span class="tip">Nobody you can see backs @lonely.</span> Right alone = +@champ.ScoringRules?.PointsForOnlyCorrectWinner bonus.</div>
+            }
+        </article>
+    }
+
+    @if (inPlay.Any())
+    {
+        <h2 class="kp-h2">In play <small>waiting for a result</small></h2>
+    }
+    @foreach (var m in inPlay)
+    {
+        var entries = usersByRank.Where(u => PredOf(m, u.UserId) != null).Select(u => { var p = PredOf(m, u.UserId)!; return (u.UserId == me ? "You" : Short(u.UserId, u.UserName), p.PredictedHome, p.PredictedAway, u.UserId == me ? "you" : ""); }).ToList();
+        // Last place keeps a few minutes after kick-off: while the server still allows it, offer the pick boxes instead of result entry.
+        var myLivePred = me.HasValue ? PredOf(m, me.Value) : null;
+        var canStillPick = me.HasValue && Model.IsCurrentUserParticipating && !Model.IsPredictionLockedSync(m.Id, me.Value);
+        <article class="kp-card" id="m-@m.Id" data-match="@m.Id">
+            <div class="kp-bug">
+                @{ TeamSide(m.HomeTeam, false); }
+                <span class="mid">
+                    @if (canStillPick)
+                    {
+                        await PickForm(m, myLivePred, "");
+                    }
+                    else if (me.HasValue)
+                    {
+                        <form asp-page-handler="UpdateResult" method="post">
+                            <input type="hidden" name="id" value="@champ.Id" />
+                            <input type="hidden" name="MatchId" value="@m.Id" />
+                            <input name="ResultInput" class="res-in" placeholder="3:2" autocomplete="off" aria-label="Result of @m.HomeTeam – @m.AwayTeam" />
+                            <button type="submit" class="kp-btn sm" aria-label="Save result"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
                         </form>
                     }
-                </th>
-
-                <!-- PREDICTIONS -->
-                @foreach (var user in Model.Users)
+                    else { <span class="lock">Live</span> }
+                </span>
+                @{ TeamSide(m.AwayTeam, true); }
+            </div>
+            <div class="kp-strap">
+                @{ MatchStrapInfo(m); }
+                @if (canStillPick)
                 {
-                    var key = (match.Id, user.UserId);
-                    var hasPrediction = Model.PredictionMap.TryGetValue(key, out var prediction);
-                    var isPredictionLocked = Model.IsPredictionLockedSync(match.Id, user.UserId);
-                    var predictionCss = GetPredictionCssClass(prediction, hasResult, isMyHighConfidenceRow);
-                    
-                    var isOwnColumn = user.UserId == Model.CurrentUserId;
-                    
-                    var isVisible = true;
-                    if (!matchStarted && !isOwnColumn)
+                    <span class="live" data-saved>Last place: you can still pick</span>
+                }
+                else
+                {
+                    <span class="live">In play</span>
+                }
+                <span class="acts"><button type="button" class="audit-log-btn" data-match-id="@m.Id" data-match-name="@m.HomeTeam - @m.AwayTeam" title="Prediction change history">History</button></span>
+            </div>
+            <div class="kp-panel-v">
+                <div class="kp-panel" tabindex="0" role="list" aria-label="Picks for @m.HomeTeam – @m.AwayTeam">
+                    @foreach (var u in usersByRank)
                     {
-                        if (Model.CurrentUserId == null)
-                        {
-                            isVisible = false;
-                        }
-                        else if (Model.IsVisibilityRuleActive)
-                        {
-                            var myRank = Model.UserRanks.GetValueOrDefault(Model.CurrentUserId.Value, int.MaxValue);
-                            var targetRank = Model.UserRanks.GetValueOrDefault(user.UserId, int.MaxValue);
-                            
-                            // Rule: See others only if they are below you (targetRank < myRank)
-                            if (myRank <= targetRank)
-                            {
-                                isVisible = false;
-                            }
-                        }
+                        var p = PredOf(m, u.UserId);
+                        <div class="kp-plate @(u.UserId == me ? "you" : p == null ? "wait" : "")" role="listitem"><span class="rk"><span>@(RankOf(u.UserId) == int.MaxValue ? "" : RankOf(u.UserId) + ".")</span><span>@(p?.IsHighConfidence == true ? "🚀" : "")</span></span><span class="sc" data-my-plate="@(u.UserId == me ? m.Id.ToString() : null)">@(p?.ToString() ?? "–")</span><span class="nm">@(u.UserId == me ? "You" : u.UserName)</span><span class="bk"></span></div>
                     }
+                </div>
+            </div>
+            @{ Spread(m, entries); }
+        </article>
+    }
 
-                    var cellId = $"edit-{match.Id}-{user.UserId}";
-                    var canEdit = isOwnColumn && !isPredictionLocked && Model.IsCurrentUserParticipating;
-                    var canToggleHighConfidence = isOwnColumn && !isPredictionLocked && hasPrediction && Model.Championship!.AllowHighConfidencePrediction;
-                    var userHasSafeLockOnMatch = Model.SafeLockOwnersByMatch.TryGetValue(match.Id, out var safeLockOwners) && safeLockOwners.Contains(user.UserId);
-
-                    <td class="prediction-cell @predictionCss">
-
-                        @if (hasPrediction || canEdit)
-                        {
-                            <div id="@cellId-display" style="@(hasPrediction ? "" : "display:none")">
-                                @if (prediction?.IsHighConfidence == true)
-                                {
-                                    <span title="High confidence prediction!" style="cursor: help;">🚀</span>
-                                }
-                                @if (isVisible || canEdit)
-                                {
-                                    <span>@prediction</span>
-                                    @if (prediction?.OneGoalMiss == true)
-                                    {
-                                        <span title="One-goal miss!" style="cursor: help;" class="ms-1">🎯</span>
-                                    }
-                                }
-                                else if (hasPrediction)
-                                {
-                                    <span title="Hidden until match starts">🔒</span>
-                                }
-
-                                @if (userHasSafeLockOnMatch)
-                                {
-                                    <span title="Has an active safe lock on this match" class="ms-1" style="cursor: help;">🔐</span>
-                                }
-
-                                @if (canEdit)
-                                {
-                                    <button type="button" class="btn btn-warning btn-sm ms-1" onclick="showEdit('@cellId')">
-                                        ✏️
-                                    </button>
-                                }
-                            </div>
-                        }
-
-                        @if (canEdit)
-                        {
-                            <form id="@cellId-form" method="post" class="ajax-prediction-form @(hasPrediction ? "d-none" : "")" data-display-id="@cellId-display" style="display: flex; gap: 0.25rem;">
-                                <input type="hidden" name="id" value="@Model.Championship!.Id" />
-                                <input type="hidden" name="MatchId" value="@match.Id" />
-                                <input name="PredictionInput" class="form-control form-control-sm" style="width: 60px;" value="@prediction" placeholder="0:0" />
-                                <button type="submit" class="btn btn-sm btn-success">✔</button>
-                            </form>
-                        }
-
-                    </td>
-                }
-            </tr>
-        }
-    </tbody>
-</table>
-
-@if (Model.PageStats.HasData && Model.PageStats.TotalScoredMatches >= 8)
-{
-    <div class="mt-4 mb-4">
-        <h5>Championship Stats</h5>
-        <table class="table table-sm table-bordered table-striped" style="max-width: 680px;">
-            <tbody>
-                @{
-                    void StatRow(string label, string? value)
-                    {
-                        if (value == null) return;
-                        var parenIdx = value.LastIndexOf(" (");
-                        var mainPart = parenIdx >= 0 ? value[..parenIdx] : value;
-                        var hintPart = parenIdx >= 0 ? value[parenIdx..] : null;
-                        <tr>
-                            <td style="width: 55%;">@label</td>
-                            <td class="fw-semibold">@mainPart@if (hintPart != null){<span class="text-muted fw-normal">@hintPart</span>}</td>
-                        </tr>
-                    }
-                }
-
-                @{ StatRow("Matches nobody guessed the winner",
-                    $"{Model.PageStats.MatchesNobodyGuessedWinner} / {Model.PageStats.TotalScoredMatches}"); }
-
-                @{ StatRow("Matches everyone guessed the winner",
-                    $"{Model.PageStats.MatchesEveryoneGuessedWinner} / {Model.PageStats.TotalScoredMatches}"); }
-
-                @if (Model.PageStats.MostPredictedTeams.Count > 0)
-                {
-                    <tr>
-                        <td>
-                            Most predicted team
-                            <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline"
-                                    data-bs-toggle="popover" data-bs-placement="top" data-bs-trigger="focus"
-                                    data-bs-content="The team that appeared most often as someone's predicted match winner, counting all matches they played. If you predicted Slovakia to beat Germany, that counts as one prediction for Slovakia."
-                                    title="Most Predicted Team">ℹ️</button>
-                        </td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.MostPredictedTeams.Count; i++)
-                            {
-                                var team = Model.PageStats.MostPredictedTeams[i];
-                                if (i > 0) { <span class="text-muted fw-normal mx-1">/</span> }
-                                <img src="/images/flags/@(team).png" class="team-flag me-1" alt="" onerror="this.style.display='none'" />@team
-                            }
-                            <span class="text-muted fw-normal">(@Model.PageStats.MostPredictedTeamCount total predictions)</span>
-                        </td>
-                    </tr>
-                }
-
-                @if (Model.PageStats.MostCorrectWinnerTeams.Count > 0)
-                {
-                    <tr>
-                        <td>Most correctly predicted team</td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.MostCorrectWinnerTeams.Count; i++)
-                            {
-                                var team = Model.PageStats.MostCorrectWinnerTeams[i];
-                                if (i > 0) { <span class="text-muted fw-normal mx-1">/</span> }
-                                <img src="/images/flags/@(team).png" class="team-flag me-1" alt="" onerror="this.style.display='none'" />@team
-                            }
-                            <span class="text-muted fw-normal">(@Model.PageStats.MostCorrectWinnerTeamCount correct guesses)</span>
-                        </td>
-                    </tr>
-                }
-
-                @if (Model.PageStats.MostExactScoreTeams.Count > 0)
-                {
-                    <tr>
-                        <td>Most correctly predicted team (exact score)</td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.MostExactScoreTeams.Count; i++)
-                            {
-                                var team = Model.PageStats.MostExactScoreTeams[i];
-                                if (i > 0) { <span class="text-muted fw-normal mx-1">/</span> }
-                                <img src="/images/flags/@(team).png" class="team-flag me-1" alt="" onerror="this.style.display='none'" />@team
-                            }
-                            <span class="text-muted fw-normal">(@Model.PageStats.MostExactScoreTeamCount exact guesses)</span>
-                        </td>
-                    </tr>
-                }
-
-                @{ StatRow("Championship Lucker 🍀",
-                    Model.PageStats.ChampionshipLucker != null
-                        ? $"{Model.PageStats.ChampionshipLucker} (lowest one-goal miss / exact score ratio)"
-                        : null); }
-
-                @{ StatRow("Championship Underdog 😤",
-                    Model.PageStats.ChampionshipUnderdog != null
-                        ? $"{Model.PageStats.ChampionshipUnderdog} (highest one-goal miss / exact score ratio)"
-                        : null); }
-
-                @{ StatRow("Most daring — and wrong 🤡",
-                    Model.PageStats.MostFailedOnlyOnesTriers.Count > 0
-                        ? $"{string.Join(", ", Model.PageStats.MostFailedOnlyOnesTriers)} ({Model.PageStats.MostFailedOnlyOnesCount} failed solo predictions)"
-                        : null); }
-
-                @{ StatRow("Longest correct streak 🔥",
-                    Model.PageStats.LongestPositiveStreakLength > 1
-                        ? $"{string.Join(", ", Model.PageStats.LongestPositiveStreakUsers)} ({Model.PageStats.LongestPositiveStreakLength} in a row)"
-                        : null); }
-
-                @{ StatRow("Longest scoreless streak 💀",
-                    Model.PageStats.LongestNegativeStreakLength > 1
-                        ? $"{string.Join(", ", Model.PageStats.LongestNegativeStreakUsers)} ({Model.PageStats.LongestNegativeStreakLength} in a row)"
-                        : null); }
-
-                @if (Model.PageStats.TopResults.Count > 0)
-                {
-                    <tr>
-                        <td>Most common result@(Model.PageStats.TopResults.Count > 1 ? "s (tied)" : "")</td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.TopResults.Count; i++)
-                            {
-                                var (score, count) = Model.PageStats.TopResults[i];
-                                if (i > 0) { <span class="text-muted mx-1">·</span> }
-                                <span>@score <span class="text-muted fw-normal">(@count×)</span></span>
-                            }
-                        </td>
-                    </tr>
-                }
-
-                @if (Model.PageStats.TopPredictions.Count > 0)
-                {
-                    <tr>
-                        <td>Most common prediction@(Model.PageStats.TopPredictions.Count > 1 ? "s (tied)" : "")</td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.TopPredictions.Count; i++)
-                            {
-                                var (score, count) = Model.PageStats.TopPredictions[i];
-                                if (i > 0) { <span class="text-muted mx-1">·</span> }
-                                <span>@score <span class="text-muted fw-normal">(@count×)</span></span>
-                            }
-                        </td>
-                    </tr>
-                }
-
-                @if (Model.PageStats.MostChaoticMatches.Count > 0)
-                {
-                    <tr>
-                        <td>Most chaotic match@(Model.PageStats.MostChaoticMatches.Count > 1 ? "es (tied)" : "") 🌪️</td>
-                        <td class="fw-semibold">
-                            @for (int i = 0; i < Model.PageStats.MostChaoticMatches.Count; i++)
-                            {
-                                if (i > 0) { <br /> }
-                                @Model.PageStats.MostChaoticMatches[i]
-                            }
-                            <span class="text-muted fw-normal">(@Model.PageStats.MostChaoticMatchVariety different predicted scores)</span>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
     </div>
-}
-
-<div class="container">
-    <canvas id="leaderboardChart" style="width: 100%; height: 600px;"></canvas>
 </div>
 
+<aside class="side" aria-label="Standings and stats">
+    <section class="kp-stand mt-3 mt-lg-4" aria-labelledby="standHead">
+        <div class="hd"><span id="standHead">Standings</span><small>after @totalFinishedMatches matches</small></div>
+        @if (Model.MotivationalText != null)
+        {
+            <div class="motto"><span aria-hidden="true">💬</span> @Model.MotivationalText</div>
+        }
+        @foreach (var entry in Model.Leaderboard)
+        {
+            var rank = Model.UserRanks.GetValueOrDefault(entry.UserId, 0);
+            var medal = rank == 1 ? "🥇" : rank == 2 ? "🥈" : rank == 3 ? "🥉" : rank == maxLeaderboardRank && maxLeaderboardRank > 3 ? "💩" : "";
+            var winnersPct = totalFinishedMatches > 0 ? (double)entry.CorrectWinners / totalFinishedMatches * 100 : 0;
+            <div class="kp-srow @(rank == 1 ? "r1" : "") @(entry.UserId == me ? "me" : "")">
+                <span class="pos">@rank</span>
+                <span class="nm">@{ WinnerFlag(entry.UserId); }@entry.UserName@(entry.UserId == me ? " (you)" : "") @medal @{ HonourBadges(entry.UserId); }
+                    <small title="@entry.CorrectWinners/@totalFinishedMatches correct winners (@winnersPct.ToString("0")%)">@entry.CorrectWinners winners · @entry.ExactScores exact · @entry.OneGoalMisses one-goal @(entry.OneGoalMisses == 1 ? "miss" : "misses") · @entry.OnlyCorrect only @(entry.OnlyCorrect == 1 ? "one" : "ones")</small></span>
+                <span class="p">@entry.TotalPoints</span>
+            </div>
+        }
+        <div class="more"><button class="kp-btn sm ghost" type="button" data-bs-toggle="collapse" data-bs-target="#fullStats" aria-expanded="false" aria-controls="fullStats">All columns</button></div>
+        <div class="collapse" id="fullStats">
+            <div class="d-flex justify-content-end px-2 pb-2">
+                <button type="button" id="toggleHiddenStats" class="kp-btn sm ghost" title="Show/hide advanced stats" aria-pressed="false"><i class="bi bi-sliders" aria-hidden="true"></i> <span id="toggleHiddenStatsLabel">Show hidden stats</span></button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm text-center align-middle mb-0" style="font-size:13px">
+                    <thead><tr><th scope="col">#</th><th scope="col" class="text-start">Name</th><th scope="col">Pts</th><th scope="col">Winners</th><th scope="col">🎯</th><th scope="col">Luckers</th><th scope="col">Only ones</th>
+                        <th scope="col" class="hidden-stat d-none">Only one tries</th><th scope="col" class="hidden-stat d-none">Rarity</th>
+                        <th scope="col" class="hidden-stat d-none">Score diff <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-toggle="popover" data-bs-placement="top" data-bs-trigger="focus" data-bs-content="How far off was your predicted margin of victory, added up across all matches. Example: result was 3:1 (won by 2) and you predicted 2:0 (won by 2) → 0. Result 3:1 and you predicted 1:0 (won by 1) → 1. Lower is better." title="Score Difference" aria-label="What is Score Difference?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></th>
+                        <th scope="col" class="hidden-stat d-none">Exact diff <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-bs-toggle="popover" data-bs-placement="top" data-bs-trigger="focus" data-bs-content="How many total goals were you off across all matches, counting each side separately. Example: result was 3:1 and you predicted 2:0 → off by 1 on home + 1 on away = 2. Result 3:1 and you predicted 3:2 → off by 0 + 1 = 1. Lower is better." title="Exact Difference" aria-label="What is Exact Difference?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></th>
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var entry in Model.Leaderboard)
+                    {
+                        Model.UserDiffStats.TryGetValue(entry.UserId, out var diff);
+                        <tr class="@(entry.UserId == me ? "table-danger" : "")"><td>@Model.UserRanks.GetValueOrDefault(entry.UserId, 0)</td><td class="text-start">@entry.UserName</td><th>@entry.TotalPoints</th><td>@entry.CorrectWinners</td><td>@entry.OneGoalMisses</td><td>@entry.ExactScores</td><td>@entry.OnlyCorrect</td>
+                            <td class="hidden-stat d-none">@entry.OnlyOneTries</td><td class="hidden-stat d-none">@(champ.ScoringRules?.RarityPointsBonus > 0 ? entry.RarityPoints.ToString("0.####") : "—")</td><td class="hidden-stat d-none">@diff.ScoreDiff</td><td class="hidden-stat d-none">@diff.ExactDiff</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
+    @if (champ.SupportsChampionshipWinnerPrediction && me != null && Model.IsCurrentUserParticipating)
+    {
+        var firstMatchStartTime = Model.Matches.FirstOrDefault()?.StartTimeUtc ?? DateTime.MaxValue;
+        var canChangeWinnerPrediction = !champ.IsChampionshipEnded && firstMatchStartTime > nowUtc;
+        <section class="kp-box mt-3" aria-labelledby="winHead">
+            <div class="hd" id="winHead">Your champion</div>
+            <div class="bd">
+                @if (Model.MyWinnerPrediction != null)
+                {
+                    <p class="mb-2"><img src="/images/flags/@(Model.MyWinnerPrediction.TeamName).png" class="kp-flag" alt="" onerror="this.style.display='none'" /> <strong>@Model.MyWinnerPrediction.TeamName</strong>
+                        @if (champ.IsChampionshipEnded) { <span class="kp-tag @(Model.MyWinnerPrediction.PointsAwarded > 0 ? "gold" : "line")">@(Model.MyWinnerPrediction.PointsAwarded ?? 0) pts</span> }
+                    </p>
+                }
+                else if (!champ.IsChampionshipEnded)
+                {
+                    <p class="mb-2 text-muted">You haven't picked a champion yet.</p>
+                }
+                @if (canChangeWinnerPrediction)
+                {
+                    <form method="post" asp-page-handler="SubmitWinnerPrediction" class="d-flex gap-2">
+                        <label asp-for="WinnerTeamName" class="visually-hidden">Predicted championship winner</label>
+                        <select asp-for="WinnerTeamName" class="form-select form-select-sm">
+                            <option value="">Select team…</option>
+                            @foreach (var team in Model.AllTeams)
+                            {
+                                <option value="@team" selected="@(Model.MyWinnerPrediction?.TeamName == team ? "selected" : null)">@team</option>
+                            }
+                        </select>
+                        <button type="submit" class="kp-btn sm">Save</button>
+                    </form>
+                }
+                else if (!champ.IsChampionshipEnded)
+                {
+                    <span class="kp-tag dark">Locked – championship started</span>
+                }
+                @if (champ.IsChampionshipEnded)
+                {
+                    <button class="kp-btn sm ghost mt-2" type="button" data-bs-toggle="collapse" data-bs-target="#allWinnerPredictions" aria-expanded="false">Everyone's champion picks</button>
+                    <div class="collapse mt-2" id="allWinnerPredictions">
+                        <div class="kp-facts">
+                        @foreach (var pred in Model.AllWinnerPredictions.OrderByDescending(p => p.PointsAwarded))
+                        {
+                            <div><span>@{ WinnerFlag(pred.UserId); } @Model.Users.FirstOrDefault(u => u.UserId == pred.UserId)?.UserName</span><b>@pred.TeamName · @pred.PointsAwarded</b></div>
+                        }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
 
+    <section class="kp-box mt-3" aria-labelledby="peopleHead">
+        <div class="hd" id="peopleHead">The panel (@Model.ParticipantUserIds.Count)</div>
+        <div class="bd">
+            @if (Model.ParticipantUserIds.Any())
+            {
+                <div class="kp-people">
+                @foreach (var participantUser in Model.Users.Where(u => Model.ParticipantUserIds.Contains(u.UserId)))
+                {
+                    <span>@participantUser.UserName</span>
+                }
+                </div>
+            }
+            else { <span class="text-muted">No participants yet.</span> }
+        </div>
+    </section>
 
+    @if (Model.Graph.Series.Any() && totalFinishedMatches > 1)
+    {
+        <section class="kp-box mt-3" aria-labelledby="formHead">
+            <div class="hd" id="formHead">Form guide</div>
+            <div class="bd"><div class="kp-chart"><canvas id="leaderboardChart" role="img" aria-label="Line chart of each player's cumulative points after every match"></canvas></div></div>
+        </section>
+    }
+
+    @if (Model.PageStats.HasData && Model.PageStats.TotalScoredMatches >= 8)
+    {
+        void StatRow(string label, string? value)
+        {
+            if (value == null) return;
+            <div><span>@label</span><b>@value</b></div>
+        }
+        <section class="kp-box mt-3" aria-labelledby="talkHead">
+            <div class="hd" id="talkHead">Talking points</div>
+            <div class="kp-facts">
+                @{ StatRow("Nobody guessed the winner", $"{Model.PageStats.MatchesNobodyGuessedWinner} / {Model.PageStats.TotalScoredMatches}"); }
+                @{ StatRow("Everyone guessed the winner", $"{Model.PageStats.MatchesEveryoneGuessedWinner} / {Model.PageStats.TotalScoredMatches}"); }
+                @{ StatRow("Most predicted team", Model.PageStats.MostPredictedTeams.Count > 0 ? $"{string.Join(" / ", Model.PageStats.MostPredictedTeams)} ({Model.PageStats.MostPredictedTeamCount})" : null); }
+                @{ StatRow("Most correctly predicted", Model.PageStats.MostCorrectWinnerTeams.Count > 0 ? $"{string.Join(" / ", Model.PageStats.MostCorrectWinnerTeams)} ({Model.PageStats.MostCorrectWinnerTeamCount})" : null); }
+                @{ StatRow("Most exact scores on", Model.PageStats.MostExactScoreTeams.Count > 0 ? $"{string.Join(" / ", Model.PageStats.MostExactScoreTeams)} ({Model.PageStats.MostExactScoreTeamCount})" : null); }
+                @{ StatRow("Lucker 🍀", Model.PageStats.ChampionshipLucker); }
+                @{ StatRow("Underdog 😤", Model.PageStats.ChampionshipUnderdog); }
+                @{ StatRow("Most daring, and wrong 🤡", Model.PageStats.MostFailedOnlyOnesTriers.Count > 0 ? $"{string.Join(", ", Model.PageStats.MostFailedOnlyOnesTriers)} ({Model.PageStats.MostFailedOnlyOnesCount})" : null); }
+                @{ StatRow("Hot streak 🔥", Model.PageStats.LongestPositiveStreakLength > 1 ? $"{string.Join(", ", Model.PageStats.LongestPositiveStreakUsers)} ({Model.PageStats.LongestPositiveStreakLength} in a row)" : null); }
+                @{ StatRow("Cold streak 💀", Model.PageStats.LongestNegativeStreakLength > 1 ? $"{string.Join(", ", Model.PageStats.LongestNegativeStreakUsers)} ({Model.PageStats.LongestNegativeStreakLength} in a row)" : null); }
+                @{ StatRow("Most common result", Model.PageStats.TopResults.Count > 0 ? string.Join(" · ", Model.PageStats.TopResults.Select(r => $"{r.Score} ({r.Count}×)")) : null); }
+                @{ StatRow("Most common pick", Model.PageStats.TopPredictions.Count > 0 ? string.Join(" · ", Model.PageStats.TopPredictions.Select(r => $"{r.Score} ({r.Count}×)")) : null); }
+                @{ StatRow("Most chaotic 🌪️", Model.PageStats.MostChaoticMatches.Count > 0 ? $"{string.Join(", ", Model.PageStats.MostChaoticMatches)} ({Model.PageStats.MostChaoticMatchVariety} different picks)" : null); }
+            </div>
+        </section>
+    }
+</aside>
+
+<div class="ft kp-cards-v">
+    @if (finished.Any())
+    {
+        <h2 class="kp-h2">Full time <small><i class="bi bi-check-lg"></i> winner · <i class="bi bi-bullseye"></i> exact · <i class="bi bi-star-fill"></i> only one · <i class="bi bi-x-lg"></i> nothing</small></h2>
+    }
+    @foreach (var m in finished)
+    {
+        var myPred = me.HasValue ? PredOf(m, me.Value) : null;
+        var result = $"{m.HomeScore}:{m.AwayScore}";
+        var resultCellId = $"result-{m.Id}";
+        var gotIt = usersByRank.Count(u => PredOf(m, u.UserId)?.GotWinner == true);
+        var entries = usersByRank.Where(u => PredOf(m, u.UserId) != null).Select(u => { var p = PredOf(m, u.UserId)!; var k = OutcomeKind(p); return (u.UserId == me ? "You" : Short(u.UserId, u.UserName), p.PredictedHome, p.PredictedAway, (u.UserId == me ? "you " : "") + (k == "miss" ? "miss" : p.GotExactScore ? "hit" : "")); }).ToList();
+        <article class="kp-card" id="m-@m.Id">
+            <div class="kp-bug">
+                @{ TeamSide(m.HomeTeam, false); }
+                <span class="mid">
+                    <span id="@resultCellId-display" class="res">@result</span>
+                    @if (me.HasValue)
+                    {
+                        <form id="@resultCellId-form" asp-page-handler="UpdateResult" method="post" class="d-none">
+                            <input type="hidden" name="id" value="@champ.Id" />
+                            <input type="hidden" name="MatchId" value="@m.Id" />
+                            <input name="ResultInput" class="res-in" value="@result" autocomplete="off" aria-label="Result of @m.HomeTeam – @m.AwayTeam" />
+                            <button type="submit" class="kp-btn sm" aria-label="Save result"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                        </form>
+                    }
+                </span>
+                @{ TeamSide(m.AwayTeam, true); }
+            </div>
+            <div class="kp-strap">
+                @{ MatchStrapInfo(m); }
+                <span>@gotIt/@usersByRank.Count got the winner</span>
+                @if (myPred != null) { <span class="ok">You +@myPred.Points@(myPred.OneGoalMiss ? " 🎯" : "")</span> }
+                <span class="acts">
+                    <button type="button" class="audit-log-btn" data-match-id="@m.Id" data-match-name="@m.HomeTeam - @m.AwayTeam" title="Prediction change history">History</button>
+                    @if (me.HasValue)
+                    {
+                        <button type="button" onclick="showEdit('@resultCellId')" aria-label="Edit result of @m.HomeTeam – @m.AwayTeam" title="Edit result"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                    }
+                </span>
+            </div>
+            <div class="kp-panel-v kp-chips">
+                @foreach (var u in usersByRank)
+                {
+                    var p = PredOf(m, u.UserId);
+                    if (p == null) { continue; }
+                    var k = OutcomeKind(p);
+                    <span class="kp-chip @(k.Length > 0 ? "o-" + k : "") @(u.UserId == me ? "me" : "")" title="@OutcomeLabel(k), @p.Points pts">@(u.UserId == me ? "You" : u.UserName)@(p.IsHighConfidence ? "🚀" : "") <b>@p</b><i class="bi @OutcomeGlyph(k)" aria-hidden="true"></i> @p.Points</span>
+                }
+            </div>
+            @{ Spread(m, entries); }
+        </article>
+    }
+</div>
+</div>
 
 @functions {
+    // Outcome of a scored prediction: winner / exact / only / only-exact / miss ("" when it scored without the winner)
+    public static string OutcomeKind(Prediction p)
+    {
+        if (p.Points == 0) return "miss";
+        if (!p.GotWinner) return "";
+        if (p.IsOnlyCorrect && p.GotExactScore) return "only-exact";
+        if (p.IsOnlyCorrect) return "only";
+        if (p.GotExactScore) return "exact";
+        return "winner";
+    }
+    public static string OutcomeLabel(string kind) => kind switch
+    {
+        "winner" => "Correct winner", "exact" => "Exact score", "only" => "Only one right",
+        "only-exact" => "Only one right, exact score", "miss" => "No points", _ => "Points"
+    };
+    public static string OutcomeGlyph(string kind) => kind switch
+    {
+        "winner" => "bi-check-lg", "exact" => "bi-bullseye", "only" => "bi-star-fill", "only-exact" => "bi-star-fill", "miss" => "bi-x-lg", _ => ""
+    };
+
+    // Spread-line column 0..8: home wins by 4+..1 on the left (same side as the score bug), draw in the middle, away wins by 1..4+ on the right
+    public static int Bucket(int home, int away)
+    {
+        var d = home - away;
+        return d > 0 ? 4 - Math.Min(d, 4) : d < 0 ? 4 + Math.Min(-d, 4) : 4;
+    }
+
+    public static string fmtMinutes(int min)
+    {
+        if (min < 1) return "a moment";
+        if (min < 60) return $"{min} min";
+        var h = min / 60;
+        if (h < 24) return $"{h} h {min % 60} min";
+        return $"{h / 24} d {h % 24} h";
+    }
+
+    private static readonly Dictionary<string, string> TeamCodes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Slovakia"] = "SVK", ["Czechia"] = "CZE", ["Czech Republic"] = "CZE", ["Canada"] = "CAN", ["United States"] = "USA", ["USA"] = "USA",
+        ["Finland"] = "FIN", ["Sweden"] = "SWE", ["Switzerland"] = "SUI", ["Germany"] = "GER", ["Latvia"] = "LAT", ["Denmark"] = "DEN",
+        ["Norway"] = "NOR", ["Austria"] = "AUT", ["Kazakhstan"] = "KAZ", ["France"] = "FRA", ["Slovenia"] = "SLO", ["Hungary"] = "HUN",
+        ["Poland"] = "POL", ["Great Britain"] = "GBR", ["Italy"] = "ITA", ["Netherlands"] = "NED", ["England"] = "ENG", ["Spain"] = "ESP",
+        ["Portugal"] = "POR", ["Belgium"] = "BEL", ["Croatia"] = "CRO", ["Serbia"] = "SRB", ["Brazil"] = "BRA", ["Argentina"] = "ARG",
+        ["Uruguay"] = "URU", ["Mexico"] = "MEX", ["Japan"] = "JPN", ["South Korea"] = "KOR", ["Morocco"] = "MAR", ["Scotland"] = "SCO",
+        ["Wales"] = "WAL", ["Ukraine"] = "UKR", ["Turkey"] = "TUR", ["Romania"] = "ROU", ["Georgia"] = "GEO", ["Albania"] = "ALB",
+        ["Ireland"] = "IRL", ["Northern Ireland"] = "NIR", ["Iceland"] = "ISL", ["Bosnia and Herzegovina"] = "BIH", ["Senegal"] = "SEN",
+        ["Australia"] = "AUS", ["Colombia"] = "COL", ["Ecuador"] = "ECU", ["Qatar"] = "QAT", ["Saudi Arabia"] = "KSA", ["Iran"] = "IRN",
+    };
+    public static string TeamCode(string team) =>
+        TeamCodes.TryGetValue(team, out var c) ? c : new string(team.Where(char.IsLetter).Take(3).ToArray()).ToUpperInvariant();
+
     public string GetPredictionCssClass(Prediction? prediction, bool hasResult, bool rowIsHighConfidence = false)
     {
         if (!hasResult || prediction is null)
@@ -899,16 +829,33 @@
     }
 }
 
+
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Existing validation partial if any -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
+    <div class="toast-stack toast-container position-fixed bottom-0 end-0 p-3" id="toastStack" aria-live="assertive" aria-atomic="true"></div>
     <script>
+        // Non-blocking replacement for alert(): stacks a dismissible toast bottom-right.
+        function notify(message, variant = 'danger') {
+            const stack = document.getElementById('toastStack');
+            const el = document.createElement('div');
+            el.className = `toast align-items-center border-0 text-white bg-${variant}`;
+            el.setAttribute('role', 'alert');
+            el.innerHTML = '<div class="d-flex"><div class="toast-body"></div>' +
+                '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+            el.querySelector('.toast-body').textContent = message;
+            stack.appendChild(el);
+            el.addEventListener('hidden.bs.toast', () => el.remove());
+            new bootstrap.Toast(el, { delay: 6000 }).show();
+        }
+
         function showEdit(id) {
             const display = document.getElementById(`${id}-display`);
             const form = document.getElementById(`${id}-form`);
             if (display && form) {
                 display.style.display = 'none';
                 form.classList.remove("d-none");
+                const input = form.querySelector('input[name="PredictionInput"], input[name="ResultInput"]');
+                if (input) { input.focus(); input.select(); }
             }
         }
 
@@ -981,12 +928,12 @@
                             location.reload();
                         }
                     } else {
-                        alert('Error joining: ' + result.message);
+                        notify('Error joining: ' + result.message);
                         btn.disabled = false;
                         btn.textContent = 'Join & Submit Prediction';
                     }
                 } catch (e) {
-                    alert('An error occurred.');
+                    notify("Something went wrong and nothing was saved. Check your connection and try again.");
                     btn.disabled = false;
                     btn.textContent = 'Join & Submit Prediction';
                 }
@@ -1004,7 +951,7 @@
 
                     if (!regex.test(value)) {
                         e.preventDefault();
-                        alert("Invalid format. Please use format like 2:1 you fucking moron!");
+                        notify("That's not a score. Use something like 2:1, genius.");
                         input.focus();
                         return;
                     }
@@ -1013,7 +960,7 @@
                         const scoreParts = value.split(':');
                         if (parseInt(scoreParts[0], 10) === parseInt(scoreParts[1], 10)) {
                             e.preventDefault();
-                            alert("There are no ties in ice hockey you fucking moron!");
+                            notify("No ties in ice hockey, genius. Somebody has to win.");
                             input.focus();
                             return;
                         }
@@ -1056,11 +1003,11 @@
                             } else if (result.success) {
                                 applyPredictionDisplay(form, value);
                             } else {
-                                alert("Error saving: " + result.message);
+                                notify("Error saving: " + result.message); window.kpMarkUnsaved?.(form);
                             }
                         } catch (error) {
                             console.error('Error:', error);
-                            alert("An error occurred while saving.");
+                            notify("Your prediction wasn't saved. Check your connection and try again."); window.kpMarkUnsaved?.(form);
                         } finally {
                             submitBtn.disabled = false;
                             submitBtn.textContent = originalBtnText;
@@ -1069,22 +1016,106 @@
                 });
             });
 
+            // Status shows in two places: the card strap ([data-saved]) and, in Table view, on the cell form itself
+            // (a tint plus a screen-reader text), so feedback is visible whichever view is open.
+            const setStatus = (matchId, text, cls = 'sv') => {
+                document.querySelectorAll(`[data-match="${matchId}"] [data-saved]`).forEach(s => { s.className = cls; s.textContent = text; s.dataset.user = "1"; });
+                const state = cls === 'live' ? 'error' : text.startsWith('Saving') ? 'saving' : text.startsWith('Saved') ? 'saved' : '';
+                document.querySelectorAll(`.ajax-prediction-form[data-match="${matchId}"]`).forEach(f => {
+                    f.dataset.state = state;
+                    const live = f.querySelector('[data-cell-status]');
+                    if (live) live.textContent = text;
+                });
+            };
+            const submitForm = form => form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            window.kpMarkUnsaved = form => { if (form?.dataset.match) { delete form.dataset.pending; setStatus(form.dataset.match, 'Not saved – try again', 'live'); } };
+
+            // Two score boxes per match. Typing home jumps to away; typing away saves after a short pause.
+            // A pick that differs from the last saved one is never shown as "Saved": editing only the home score
+            // shows "Not saved yet" and saves as soon as focus leaves the boxes.
+            document.querySelectorAll('.ajax-prediction-form').forEach(form => {
+                const hidden = form.querySelector("input[name='PredictionInput']");
+                const [h, a] = form.querySelectorAll('input.score');
+                const matchId = form.dataset.match;
+                form.dataset.lastSaved = hidden.value;
+                const compose = () => { hidden.value = h.value !== '' && a.value !== '' ? `${h.value}:${a.value}` : ''; };
+                const dirty = () => hidden.value !== '' && hidden.value !== form.dataset.lastSaved;
+                let timer = null;
+                const save = () => {
+                    clearTimeout(timer); timer = null;
+                    if (!dirty()) return;
+                    // one save per value: skip while the same pick is already on its way, or while the "Are you sure?" modal waits
+                    if (form.dataset.pending === hidden.value) return;
+                    if (document.querySelector("#randomPredictionModal.show")) return;
+                    if (isIceHockey && h.value === a.value) {
+                        setStatus(matchId, 'No ties in hockey', 'live');
+                        notify('No ties in ice hockey, genius. Somebody has to win.');
+                        return;
+                    }
+                    form.dataset.pending = hidden.value;
+                    setStatus(matchId, 'Saving…');
+                    submitForm(form);
+                };
+                [h, a].forEach(box => box.addEventListener('focus', () => box.select()));
+                h.addEventListener('input', () => {
+                    h.value = h.value.replace(/\D/g, '').slice(0, 2);
+                    clearTimeout(timer); timer = null;
+                    compose();
+                    if (dirty()) setStatus(matchId, 'Not saved yet', 'live');
+                    if (h.value !== '') { a.focus(); }
+                });
+                a.addEventListener('input', () => {
+                    a.value = a.value.replace(/\D/g, '').slice(0, 2);
+                    clearTimeout(timer); timer = null;
+                    compose();
+                    if (h.value === '' || a.value === '') return;
+                    if (!dirty()) { setStatus(matchId, 'Saved ✓'); return; }
+                    if (isIceHockey && h.value === a.value) { setStatus(matchId, 'No ties in hockey', 'live'); notify('No ties in ice hockey, genius. Somebody has to win.'); return; }
+                    timer = setTimeout(save, 400);
+                });
+                // Leaving the boxes (tap elsewhere, Tab, Enter) saves any unsaved change.
+                form.addEventListener('focusout', () => setTimeout(() => { if (!form.contains(document.activeElement)) save(); }, 0));
+            });
+
+            // After a pick is saved: update every copy of it (card + table), the "You" plate, its side colour,
+            // the spread marker and the status.
             function applyPredictionDisplay(form, scoreText) {
-                const displayId = form.getAttribute('data-display-id');
-                const displayEl = document.getElementById(displayId);
-
-                if (displayEl) {
-                    // Update displayed text
-                    const textSpan = displayEl.querySelector('span');
-                    if (textSpan) textSpan.textContent = scoreText;
-
-                    // Toggle visibility
-                    form.classList.add('d-none');
-                    displayEl.style.display = 'block';
-                } else {
-                    location.reload();
-                }
+                const matchId = form.dataset.match;
+                if (!matchId) { location.reload(); return; }
+                const [hs, as] = scoreText.split(':').map(Number);
+                document.querySelectorAll(`.ajax-prediction-form[data-match="${matchId}"]`).forEach(f => {
+                    const [h, a] = f.querySelectorAll('input.score');
+                    h.value = hs; a.value = as;
+                    f.querySelector("input[name='PredictionInput']").value = scoreText;
+                    f.dataset.lastSaved = scoreText;
+                    delete f.dataset.pending;
+                });
+                document.querySelectorAll(`[data-my-plate="${matchId}"]`).forEach(plate => {
+                    plate.textContent = scoreText;
+                    const card = plate.closest('.kp-plate');
+                    if (card) { card.classList.remove('kp-joined'); void card.offsetWidth; card.classList.add('kp-joined'); }
+                });
+                document.querySelectorAll(`[data-my-side="${matchId}"]`).forEach(side => side.className = 'bk ' + (hs > as ? 'h' : hs < as ? 'a' : 'd'));
+                document.querySelectorAll(`[data-axis="${matchId}"]`).forEach(axis => {
+                    axis.querySelectorAll('.kp-tok.you').forEach(t => t.remove());
+                    // home wins on the left, same side as the score bug
+                    const d = hs - as, b = d > 0 ? 4 - Math.min(d, 4) : d < 0 ? 4 + Math.min(-d, 4) : 4;
+                    const col = axis.querySelector(`[data-b="${b}"]`);
+                    if (col) col.insertAdjacentHTML('beforeend', `<span class="kp-tok you kp-joined ${hs > as ? '' : hs < as ? 'a' : 'd'}" title="You ${scoreText}"><b>You</b> ${scoreText}</span>`);
+                });
+                setStatus(matchId, 'Saved ✓');
             }
+
+            // Deadlines tick while the page is open (a page left open at match time must not lie).
+            const tick = () => document.querySelectorAll('[data-deadline]').forEach(el => {
+                const min = Math.floor((new Date(el.dataset.deadline) - Date.now()) / 60000);
+                if (el.dataset.user || el.textContent.startsWith('Saved')) return; // never overwrite a status the player caused
+                const txt = min < 1 ? 'Closing now' : min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 1440)} d ${Math.floor(min / 60) % 24} h`;
+                el.textContent = el.classList.contains('live') ? (min < 1 ? txt : 'Closes in ' + txt) : (min < 1 ? txt.toLowerCase() : 'closes in ' + txt);
+                if (min < 120 && !el.classList.contains('live')) el.className = 'live';
+            });
+            setInterval(tick, 30000);
+
 
             async function finalizePrediction(form, scoreText) {
                 const input = form.querySelector("input[name='PredictionInput']");
@@ -1109,11 +1140,11 @@
                     if (result.success) {
                         applyPredictionDisplay(form, scoreText);
                     } else {
-                        alert("Error saving: " + result.message);
+                        notify("Error saving: " + result.message); window.kpMarkUnsaved?.(form);
                     }
                 } catch (error) {
                     console.error('Error:', error);
-                    alert("An error occurred while saving.");
+                    notify("Your prediction wasn't saved. Check your connection and try again."); window.kpMarkUnsaved?.(form);
                 }
             }
 
@@ -1137,37 +1168,54 @@
                 new bootstrap.Modal(document.getElementById('randomPredictionModal')).show();
             }
 
-            const ctx = document.getElementById('leaderboardChart').getContext('2d');
+            const canvas = document.getElementById('leaderboardChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const myName = @Html.Raw(Json.Serialize(Model.Users.FirstOrDefault(u => u.UserId == Model.CurrentUserId)?.UserName));
+
+            // You in broadcast red; everyone else in 11 distinguishable hues, then dashed after that.
+            const palette = ['#1b1e24', '#2364ff', '#12a150', '#ff7f0e', '#9467bd', '#8c564b',
+                             '#e377c2', '#17becf', '#bcbd22', '#7f7f7f', '#393b79'];
+            const dashes = [[], [6, 4], [2, 3], [10, 3, 2, 3]];
+            let colourIndex = 0;
+            const series = [
+                @foreach (var series in Model.Graph.Series)
+                {
+                    <text>{ label: @Html.Raw(Json.Serialize(series.Name)), data: @Html.Raw(Json.Serialize(series.Data)) },</text>
+                }
+            ];
 
             const chart = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels: @Html.Raw(Json.Serialize(Model.Graph.Labels)),
-                    datasets: [
-                        @foreach (var series in Model.Graph.Series)
-                        {
-                                <text>
-                                {
-                                    label: "@series.Name",
-                                    data: @Html.Raw(Json.Serialize(series.Data)),
-                                    fill: false,
-                                    tension: 0.2
-                                },
-                                </text>
-                        }
-                    ]
+                    datasets: series.map(s => {
+                        const mine = s.label === myName;
+                        const i = mine ? -1 : colourIndex++;
+                        const colour = mine ? '#e4002b' : palette[i % palette.length];
+                        return {
+                            ...s,
+                            borderColor: colour,
+                            backgroundColor: colour,
+                            borderDash: mine ? [] : dashes[Math.floor(i / palette.length) % dashes.length],
+                            borderWidth: mine ? 3.5 : 1.6,
+                            pointRadius: mine ? 2.5 : 0,
+                            order: mine ? 0 : 1,
+                            fill: false,
+                            tension: 0.2
+                        };
+                    })
                 },
                 options: {
                     responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        title: {
-                            display: true,
-                            text: 'Points Progress by Match'
-                        }
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Saira', size: 11 } } }
                     },
                     scales: {
-                        x: { title: { display: true, text: 'Match' } },
-                        y: { title: { display: true, text: 'Points' }, beginAtZero: true }
+                        x: { ticks: { display: false }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { font: { family: 'Saira' } } }
                     }
                 }
             });
@@ -1248,7 +1296,7 @@
                         </div>
                         <div class="modal-body">
                             <div class="alert alert-warning">
-                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                                 <strong>Warning!</strong> This action is permanent.
                             </div>
                             <p>Ending the championship will:</p>
@@ -1324,7 +1372,7 @@
                             </li>
                         </ul>
                         <div class="alert alert-info py-2">
-                            <small>ℹ️ After each match, the bonus pool is split equally among all players who correctly predicted the winner. The fewer people who got it right, the larger the individual share. If only one person predicted correctly, they receive the full pool.</small>
+                            <small><i class="bi bi-info-circle" aria-hidden="true"></i> After each match, the bonus pool is split equally among all players who correctly predicted the winner. The fewer people who got it right, the larger the individual share. If only one person predicted correctly, they receive the full pool.</small>
                             <small class="d-block mt-1">Rarity points do <strong>not</strong> count toward total points on the leaderboard. They only act as a tiebreaker when two players are equal in points, correct winners, one-goal misses, and only ones.</small>
                         </div>
                     }
@@ -1513,7 +1561,7 @@
                                 </li>
                             </ul>
                             <div class="alert alert-info py-2">
-                                <small>ℹ️ After each match, the bonus pool is split equally among all players who correctly predicted the winner. The fewer people who got it right, the larger the individual share. If only one person predicted correctly, they receive the full pool.</small>
+                                <small><i class="bi bi-info-circle" aria-hidden="true"></i> After each match, the bonus pool is split equally among all players who correctly predicted the winner. The fewer people who got it right, the larger the individual share. If only one person predicted correctly, they receive the full pool.</small>
                                 <small class="d-block mt-1">Rarity points do <strong>not</strong> count toward total points on the leaderboard. They only act as a tiebreaker when two players are equal in points, correct winners, one-goal misses, and only ones.</small>
                             </div>
                         }
@@ -1539,12 +1587,12 @@
     </div>
 
     <!-- Safe Lock Modal -->
-    <div class="modal fade" id="safeLockModal" tabindex="-1">
+    <div class="modal fade" id="safeLockModal" tabindex="-1" aria-labelledby="safeLockModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">🔐 Safe Lock – <span id="safeLockMatchName"></span></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title" id="safeLockModalLabel"><span aria-hidden="true">🔐</span> Safe Lock – <span id="safeLockMatchName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p class="text-muted small mb-2">
@@ -1552,7 +1600,7 @@
                         ⚡ <strong>Fires every time</strong> the tracked user's predicted winner changes. It will overwrite any manual change you make afterwards.
                     </p>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Track predictions of:</label>
+                        <label for="safeLockTrackedUser" class="form-label fw-semibold">Track predictions of:</label>
                         <select id="safeLockTrackedUser" class="form-select">
                             @foreach (var u in Model.EligibleTrackedUsers)
                             {
@@ -1567,24 +1615,24 @@
                         <tbody>
                             <tr>
                                 <td id="safeLockHomeLabel" class="fw-semibold"></td>
-                                <td><input type="number" id="slHomeWinHome" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                <td><input type="number" id="slHomeWinHome" aria-label="Home goals" aria-describedby="safeLockHomeLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                                 <td class="text-center">:</td>
-                                <td><input type="number" id="slHomeWinAway" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                <td><input type="number" id="slHomeWinAway" aria-label="Away goals" aria-describedby="safeLockHomeLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                             </tr>
                             @if (Model.Championship!.IsDrawEnabled)
                             {
                                 <tr>
-                                    <td class="fw-semibold">Draw</td>
-                                    <td><input type="number" id="slDrawHome" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                    <td id="safeLockDrawLabel" class="fw-semibold">Draw</td>
+                                    <td><input type="number" id="slDrawHome" aria-label="Home goals" aria-describedby="safeLockDrawLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                                     <td class="text-center">:</td>
-                                    <td><input type="number" id="slDrawAway" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                    <td><input type="number" id="slDrawAway" aria-label="Away goals" aria-describedby="safeLockDrawLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                                 </tr>
                             }
                             <tr>
                                 <td id="safeLockAwayLabel" class="fw-semibold"></td>
-                                <td><input type="number" id="slAwayWinHome" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                <td><input type="number" id="slAwayWinHome" aria-label="Home goals" aria-describedby="safeLockAwayLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                                 <td class="text-center">:</td>
-                                <td><input type="number" id="slAwayWinAway" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
+                                <td><input type="number" id="slAwayWinAway" aria-label="Away goals" aria-describedby="safeLockAwayLabel" class="form-control form-control-sm" style="width:60px" min="0" max="99" value="0" /></td>
                             </tr>
                         </tbody>
                     </table>
@@ -1683,10 +1731,10 @@
                 if (result.success) {
                     location.reload();
                 } else {
-                    alert('Error: ' + result.message);
+                    notify('Error: ' + result.message);
                 }
             } catch (e) {
-                alert('An error occurred.');
+                notify("Something went wrong and nothing was saved. Check your connection and try again.");
             }
         }
 
@@ -1704,10 +1752,10 @@
                 if (result.success) {
                     location.reload();
                 } else {
-                    alert('Error: ' + result.message);
+                    notify('Error: ' + result.message);
                 }
             } catch (e) {
-                alert('An error occurred.');
+                notify("Something went wrong and nothing was saved. Check your connection and try again.");
             }
         }
 
@@ -1733,11 +1781,11 @@
                     if (result.success) {
                         location.reload();
                     } else {
-                        alert('Error: ' + result.message);
+                        notify('Error: ' + result.message);
                         btn.disabled = false;
                     }
                 } catch (e) {
-                    alert('An error occurred.');
+                    notify("Something went wrong and nothing was saved. Check your connection and try again.");
                     btn.disabled = false;
                 }
             });
@@ -1776,10 +1824,17 @@
                 });
         }
 
-        function showRules() {
-             var myModal = new bootstrap.Modal(document.getElementById('rulesModal'));
-             myModal.show();
-        }
+        // Match name -> change history; safe-lock button -> safe-lock modal.
+        // Team names travel in data-* attributes so apostrophes etc. can't break the handler.
+        document.querySelectorAll('.audit-log-btn').forEach(btn => {
+            btn.addEventListener('click', () => showAuditLogs(btn.dataset.matchId, btn.dataset.matchName));
+        });
+        document.querySelectorAll('.safe-lock-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                openSafeLockModal(btn.dataset.matchId, btn.dataset.homeTeam, btn.dataset.awayTeam);
+            });
+        });
 
         // Hidden stats toggle
         (function () {
@@ -1792,6 +1847,7 @@
                     el.classList.toggle('d-none', !visible);
                 });
                 label.textContent = visible ? 'Hide hidden stats' : 'Show hidden stats';
+                btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
             });
         })();
 
@@ -1799,5 +1855,22 @@
         document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => {
             new bootstrap.Popover(el);
         });
+
+        // Panel / Spread / Table: one switch for the whole page, remembered on this device.
+        (function () {
+            const main = document.getElementById('kpMain');
+            const buttons = document.querySelectorAll('.kp-views [data-view]');
+            const apply = view => {
+                main.dataset.kpView = view;
+                buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'));
+            };
+            let saved = null;
+            try { saved = localStorage.getItem('kp-view'); } catch (e) { }
+            if (saved === 'panel' || saved === 'spread' || saved === 'table') apply(saved);
+            buttons.forEach(b => b.addEventListener('click', () => {
+                apply(b.dataset.view);
+                try { localStorage.setItem('kp-view', b.dataset.view); } catch (e) { }
+            }));
+        })();
     </script>
 }

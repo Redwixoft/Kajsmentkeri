@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7 · The Slip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&family=Overpass+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #e4f1e8; --slip: #fbfdfb; --ink: #0e3b2c; --dim: #557366; --hair: #c3dccd; --rule: #0e3b2c;
+  --stamp: #d23a2a; --home: #0e3b2c; --away: #2f6fd1; --win: #1f9a55; --hit: #fff0a8;
+  font-family: Overpass, "Segoe UI", sans-serif; color: var(--ink);
+  background: var(--paper) repeating-linear-gradient(45deg, rgba(14,59,44,.035) 0 1px, transparent 1px 7px);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 14.5px; line-height: 1.35; }
+button, input { font: inherit; color: inherit; }
+.mono { font-family: "Overpass Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+::selection { background: var(--hit); }
+
+.top { background: var(--ink); color: #eaf5ee; position: relative; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: radial-gradient(circle at 6px 0, transparent 4px, var(--ink) 4.5px) 0 0 / 12px 6px repeat-x; }
+.top-in { max-width: 1200px; margin: 0 auto; padding: 0 14px; height: 52px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 900; font-size: 15px; letter-spacing: .02em; }
+.brand img { height: 26px; background: #fff; border-radius: 4px; padding: 2px; }
+.top nav { margin-left: auto; display: flex; gap: 2px; }
+.top nav a { color: #a9cbb8; text-decoration: none; font-weight: 700; font-size: 14px; padding: 6px 10px; border-radius: 4px; }
+.top nav a[aria-current] { color: var(--ink); background: #eaf5ee; }
+@media (max-width: 460px) { .brand span { display: none; } }
+
+main { max-width: 1200px; margin: 0 auto; padding: 22px 12px 48px; }
+.slip { background: var(--slip); border: 1px solid var(--hair); box-shadow: 0 1px 0 rgba(14,59,44,.06), 0 10px 26px -18px rgba(14,59,44,.45); }
+.slip + .slip { margin-top: 14px; }
+.hd { padding: 14px 16px 12px; border-bottom: 2px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
+.hd h1 { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.05; letter-spacing: -.01em; }
+.hd .meta { font-size: 12px; color: var(--dim); font-weight: 600; margin-top: 3px; }
+.hd .no { text-align: right; font-size: 11px; color: var(--dim); }
+.hd .no b { display: block; font-size: 22px; color: var(--ink); }
+.sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 16px 6px; font-weight: 900; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px dashed var(--hair); }
+.sec small { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); font-size: 12px; }
+.flag { width: 20px; height: 13px; object-fit: cover; vertical-align: -2px; outline: 1px solid rgba(14,59,44,.2); }
+
+/* one line on the slip */
+.line { padding: 12px 16px 14px; border-bottom: 1px dashed var(--hair); }
+.line:last-child { border-bottom: 0; }
+.lt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.lt .m { font-weight: 800; font-size: 16px; }
+.lt .d { font-size: 12px; color: var(--dim); font-weight: 600; }
+.lt .d .close { color: var(--stamp); font-weight: 800; }
+.boxes { grid-row: 1 / 3; grid-column: 2; display: flex; align-items: center; gap: 3px; font-weight: 900; }
+.boxes input { width: 44px; height: 46px; border: 2px solid var(--ink); border-radius: 3px; text-align: center; font-family: "Overpass Mono", monospace; font-weight: 700; font-size: 22px; background: #fff; }
+.boxes input:focus { outline: none; background: var(--hit); }
+
+/* the spread: where everyone's margin lands */
+.spread { margin-top: 12px; }
+.axis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 6px repeat(4, minmax(0, 1fr)); align-items: end; min-height: 96px; border-bottom: 2px solid var(--rule); position: relative; }
+.axis .b { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; padding: 0 1px 4px; }
+.axis .mid { align-self: stretch; background: var(--rule); opacity: .25; }
+.tok { font-family: "Overpass Mono", monospace; font-size: 10.5px; font-weight: 700; padding: 1px 4px; border-radius: 3px; background: var(--home); color: #fff; white-space: nowrap; line-height: 1.4; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tok.away { background: var(--away); }
+.tok.you { background: var(--stamp); outline: 2px solid var(--stamp); outline-offset: 1px; }
+.tok.hit { box-shadow: 0 0 0 2px var(--win); }
+.tok.missed { background: transparent; color: var(--dim); border: 1px solid var(--hair); }
+.scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 6px repeat(4, minmax(0, 1fr)); font-size: 10px; color: var(--dim); font-weight: 700; text-align: center; padding-top: 3px; }
+.scale span:nth-child(5) { visibility: hidden; }
+.ends { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; padding-top: 2px; }
+.ends .l { color: var(--away); } .ends .r { color: var(--home); }
+.axis .res { position: absolute; bottom: -9px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 9px solid var(--stamp); transform: translateX(-50%); }
+@media (max-width: 520px) { .axis { min-height: 64px; } .tok { font-size: 9.5px; padding: 1px 2px; } }
+.read { margin-top: 8px; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.read .tip { color: var(--win); font-weight: 800; }
+.read .lock { color: var(--dim); }
+
+/* ledger */
+table { width: 100%; border-collapse: collapse; }
+.ledger td, .ledger th { padding: 7px 16px; border-bottom: 1px dashed var(--hair); font-size: 14px; }
+.ledger th { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); text-align: left; font-weight: 800; }
+.ledger td.r, .ledger th.r { text-align: right; }
+.ledger td.p { font-weight: 900; font-family: "Overpass Mono", monospace; }
+.ledger tr.me td { background: var(--hit); }
+.ledger .mv { font-size: 11px; font-weight: 800; }
+.up { color: var(--win); } .dn { color: var(--stamp); }
+.pay { padding: 10px 16px 12px; font-size: 13px; display: grid; gap: 4px; }
+.pay div { display: flex; justify-content: space-between; gap: 10px; }
+.pay b { font-family: "Overpass Mono", monospace; }
+.stamp { display: inline-block; border: 2px solid var(--stamp); color: var(--stamp); font-weight: 900; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 6px; transform: rotate(-3deg); }
+
+.res-line { padding: 10px 16px 12px; border-bottom: 1px dashed var(--hair); }
+.res-line .top2 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.res-line .sc { font-family: "Overpass Mono", monospace; font-weight: 700; font-size: 18px; }
+.res-line .you { font-size: 12.5px; font-weight: 700; }
+.res-line .axis { min-height: 64px; }
+
+.facts div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px dashed var(--hair); font-size: 13.5px; }
+.facts div:last-child { border-bottom: 0; }
+.facts span { color: var(--dim); font-weight: 600; }
+.chart { padding: 10px 14px; }
+.chart svg { width: 100%; display: block; }
+
+/* list */
+.chips { display: flex; gap: 6px; margin: 0 0 12px; }
+.chips button { border: 2px solid var(--ink); background: var(--slip); border-radius: 3px; padding: 4px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+h1.page { font-size: 28px; font-weight: 900; margin: 0 0 10px; }
+.crow { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px dashed var(--hair); text-decoration: none; color: inherit; }
+.crow .yr { font-family: "Overpass Mono", monospace; font-weight: 700; font-size: 18px; }
+.crow .nm { font-weight: 800; } .crow .nm small { display: block; font-weight: 600; color: var(--dim); font-size: 12.5px; }
+.crow .you { text-align: right; font-size: 11px; color: var(--dim); font-weight: 700; } .crow .you b { display: block; color: var(--ink); font-family: "Overpass Mono", monospace; font-size: 18px; }
+.btn { display: inline-block; background: var(--stamp); color: #fff; font-weight: 900; text-decoration: none; padding: 9px 14px; border-radius: 3px; font-size: 14px; }
+
+@media (min-width: 1000px) {
+  .det { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+  .side { position: sticky; top: 14px; }
+  .hd h1 { font-size: 32px; }
+  .axis { min-height: 110px; }
+  .tok { font-size: 11.5px; }
+  .ldet { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="?p=list"><img src="logo.png" alt=""><span>Kajšmentkeri Tipovačka</span></a>
+  <nav aria-label="Main"><a href="?p=list" aria-current="page">Championships</a><a href="#">Users</a><a href="#">Profile</a></nav>
+</div></header>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const { championship: C, players, matches, me, leader, trailer, fmt, flag, score, canSee, deadline, minutesTo, stats, championships, allTime, view } = K;
+const page = new URLSearchParams(location.search).get('p') || 'details';
+const app = document.getElementById('app');
+const CODE = { Slovakia: 'SVK', Kazakhstan: 'KAZ', Canada: 'CAN', Austria: 'AUT', Finland: 'FIN', Latvia: 'LAT', Sweden: 'SWE', Denmark: 'DEN', Czechia: 'CZE', Norway: 'NOR', Switzerland: 'SUI', Germany: 'GER', 'United States': 'USA', France: 'FRA' };
+const LABEL = { winner: 'correct winner', exact: 'exact score', only: 'only one right', 'only-exact': 'only one + exact', miss: 'no points' };
+const short = n => n.slice(0, 2);
+// bucket index 0..8 (4 = the empty centre): away wins by 4+..1 on the left, home wins by 1..4+ on the right
+const bucket = pk => { const d = pk[0] - pk[1]; return d > 0 ? 4 + Math.min(d, 4) : 4 - Math.min(-d, 4); };
+const badges = p => (p.prevChamp ? '👑' : '') + (p.prevLast ? '🤡' : '') + (p.hcUsed ? '🚀' : '');
+
+function axis(m, entries, opts = {}) {
+  const cols = Array.from({ length: 9 }, () => []);
+  entries.forEach(e => cols[bucket(e.pick)].push(e));
+  const resPos = m.result ? ((bucket(m.result) + .5) / 9 * 100) : null;
+  return `<div class="axis" ${opts.id ? `id="${opts.id}"` : ''} role="img" aria-label="Picks by winning margin">
+    ${cols.map((c, i) => i === 4 ? '<span class="mid"></span>' : `<div class="b" data-b="${i}">${c.map(e => `<span class="tok ${e.pick[0] > e.pick[1] ? '' : 'away'} ${e.you ? 'you' : ''} ${e.cls || ''}" title="${e.name} ${fmt.pick(e.pick)}${e.s ? ' · ' + LABEL[e.s.kind] : ''}">${e.you ? 'You' : short(e.name)} ${fmt.pick(e.pick)}</span>`).join('')}</div>`).join('')}
+    ${resPos !== null ? `<span class="res" style="left:${resPos}%" title="Result ${m.result.join(':')}"></span>` : ''}
+  </div>
+  ${opts.scale === false ? '' : `<div class="scale"><span>4+</span><span>3</span><span>2</span><span>1</span><span></span><span>1</span><span>2</span><span>3</span><span>4+</span></div>`}
+  <div class="ends"><span class="l">◀ ${m.away} wins by</span><span class="r">${m.home} wins by ▶</span></div>`;
+}
+
+function line(m) {
+  const mine = m.picks[K.ME], left = minutesTo(deadline(m, me)), v = view(m);
+  const entries = v.visible.map(x => ({ name: x.p.name, pick: x.pick })).concat(mine ? [{ name: me.name, pick: mine, you: true }] : []);
+  const homeN = v.visible.filter(x => x.pick[0] > x.pick[1]).length, awayN = v.visible.length - homeN;
+  const lonely = v.visible.length && (homeN === 0 ? m.home : awayN === 0 ? m.away : null);
+  const leaderClose = new Date(m.kick); leaderClose.setMinutes(leaderClose.getMinutes() - 10);
+  return `<div class="line" data-m="${m.id}">
+    <div class="lt"><span class="m"><img class="flag" src="${flag(m.home)}" alt=""> ${m.home} – ${m.away} <img class="flag" src="${flag(m.away)}" alt=""></span>
+      <span class="boxes"><input class="mono" inputmode="numeric" maxlength="2" aria-label="Your pick: ${m.home} goals" value="${mine ? mine[0] : ''}"><span>:</span><input class="mono" inputmode="numeric" maxlength="2" aria-label="Your pick: ${m.away} goals" value="${mine ? mine[1] : ''}"></span>
+      <span class="d">No. ${m.no} · ${fmt.day(m.kick)} ${fmt.date(m.kick)} ${fmt.time(m.kick)} · ${left < 60 ? `<span class="close">closes in ${left} min</span>` : 'closes in ' + fmt.until(left)}${m.no >= 9 ? ` · leader ${fmt.time(leaderClose)}` : ''} · <b data-saved>${mine ? 'saved' : ''}</b></span></div>
+    <div class="spread">${axis(m, entries, { id: 'ax-' + m.id })}</div>
+    <div class="read">${lonely ? `<span class="tip">Nobody you can see backs ${lonely}: alone and right = +${C.rules.only}</span>` : ''}${v.hidden.length ? `<span class="lock">🔒 ${v.hidden.map(p => p.name).join(', ')} hidden till face-off</span>` : ''}${v.notYet.length ? `<span class="lock">Not in yet: ${v.notYet.map(p => p.name).join(', ')}</span>` : ''}</div>
+  </div>`;
+}
+
+function resLine(m) {
+  const s = score(m, K.ME), mine = m.picks[K.ME];
+  const entries = players.filter(p => m.picks[p.name]).map(p => { const t = score(m, p.name); return { name: p.name, pick: m.picks[p.name], you: p.me, s: t, cls: t.gotWinner ? (t.exact ? 'hit' : '') : 'missed' }; });
+  return `<div class="res-line"><div class="top2"><span><b>${m.home} – ${m.away}</b> <span class="sc">${m.result.join(':')}</span></span><span class="you">You ${mine ? fmt.pick(mine) : '—'} · <span class="${s && s.pts ? 'up' : 'dn'}">+${s ? s.pts : 0}</span>${s && s.oneGoalMiss ? ' 🎯' : ''}</span></div>
+   <div class="spread">${axis(m, entries, { scale: false })}</div></div>`;
+}
+
+function ledger() {
+  return `<table class="ledger"><thead><tr><th>#</th><th>Player</th><th class="r">Pts</th><th class="r">W/E</th></tr></thead><tbody>${players.map(p => `<tr class="${p.me ? 'me' : ''}"><td class="mono">${p.rank}. <span class="mv ${p.move > 0 ? 'up' : p.move < 0 ? 'dn' : ''}">${p.move > 0 ? '▲' + p.move : p.move < 0 ? '▼' + (-p.move) : ''}</span></td><td><b>${p.name}</b> ${badges(p)}${p.isLast ? '💩' : ''}</td><td class="r p">${p.points}</td><td class="r mono">${p.winners}/${p.exact}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function payout() {
+  const second = players[1], payers = players.length - 1;
+  const pot = C.entryFee * (payers - 2) + C.entryFee * 2;
+  return `<div class="pay"><div><span>${leader.name} collects</span><b>€${pot}</b></div><div><span>${trailer.name} (last) pays</span><b>€${C.entryFee * 2}</b></div><div><span>${second.name} (2nd) pays</span><b>€0</b></div><div><span>You pay</span><b>€${C.entryFee}</b></div></div>`;
+}
+
+function chart() {
+  const W = 340, H = 160, n = K.finished.length, max = Math.max(...players.map(p => p.points));
+  const x = i => 18 + i * (W - 54) / (n - 1), y = v => H - 12 - v / max * (H - 24);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points race">${players.map(p => `<polyline fill="none" stroke="${p.me ? '#d23a2a' : p.rank === 1 ? '#0e3b2c' : '#b6d1c1'}" stroke-width="${p.me || p.rank === 1 ? 2.6 : 1.1}" points="${p.cumulative.map((v, j) => x(j) + ',' + y(v)).join(' ')}"/>`).join('')}
+   <text x="${x(n - 1) + 4}" y="${y(leader.points) + 4}" font-size="11" font-weight="800" fill="#0e3b2c">${leader.name}</text><text x="${x(n - 1) + 4}" y="${y(me.points) + 4}" font-size="11" font-weight="800" fill="#d23a2a">you</text></svg>`;
+}
+
+function detailsPage() {
+  const up = matches.filter(m => !m.result);
+  app.innerHTML = `<div class="det"><div>
+   <section class="slip"><div class="hd"><div><h1>🏒 IIHF World Championship 2026</h1><div class="meta">Switzerland · match 16 of 64 · ${leader.name} leads, you're ${me.rank}.</div></div><div class="no">Slip<b class="mono">#${String(me.rank).padStart(2, '0')}</b></div></div>
+     <div class="sec">Your picks <small>${up.filter(m => !m.picks[K.ME]).length} open · everyone you can see, by winning margin</small></div>
+     ${up.map(line).join('')}
+   </section>
+   <section class="slip"><div class="sec">Settled <small>▲ = result · green ring = exact · faded = no points</small></div>${matches.filter(m => m.result).reverse().map(resLine).join('')}</section>
+  </div><aside class="side">
+   <section class="slip"><div class="sec">Standings <small>W/E = winners/exact</small></div>${ledger()}</section>
+   <section class="slip"><div class="sec">If it ended now <span class="stamp">€</span></div>${payout()}</section>
+   <section class="slip"><div class="sec">Points race</div><div class="chart">${chart()}</div></section>
+   <section class="slip facts"><div class="sec" style="padding-left:16px">Notes</div><div><span>Hot streak 🔥</span><b>${stats.streak.who} · ${stats.streak.len}</b></div><div><span>Cold streak 💀</span><b>${stats.drought.who} · ${stats.drought.len}</b></div><div><span>Lucker 🍀</span><b>${stats.lucker}</b></div><div><span>Rules</span><b>W ${C.rules.winner} · exact +${C.rules.exact} · only +${C.rules.only} · 🚀×2</b></div></section>
+  </aside></div>`;
+}
+
+function listPage() {
+  const live = championships.find(c => c.status === 'live'), up = championships.find(c => c.status === 'upcoming');
+  const n = matches.find(m => !m.result), v = view(n);
+  app.innerHTML = `<h1 class="page">Championships</h1>
+  <div class="chips" role="group" aria-label="Sport"><button aria-pressed="true">All</button><button aria-pressed="false">🏒 Hockey</button><button aria-pressed="false">⚽ Football</button></div>
+  <div class="ldet"><div>
+   <section class="slip"><div class="hd"><div><h1 style="font-size:22px">🏒 ${live.name} ${live.year}</h1><div class="meta">Match ${live.progress[0]} of ${live.progress[1]} · ${leader.name} leads · you're ${me.rank}.</div></div><a class="btn" href="?p=details">Open slip</a></div>
+     <div class="line"><div class="lt"><span class="m"><img class="flag" src="${flag(n.home)}" alt=""> ${n.home} – ${n.away} <img class="flag" src="${flag(n.away)}" alt=""></span><span class="stamp" style="grid-row:1/3;grid-column:2">Pick missing</span><span class="d">Tonight ${fmt.time(n.kick)} · ${v.visible.length} picks you can see</span></div><div class="spread">${axis(n, v.visible.map(x => ({ name: x.p.name, pick: x.pick })))}</div></div>
+   </section>
+   <section class="slip"><div class="sec">Coming up</div><a class="crow" href="#"><span class="yr">${up.year}</span><span class="nm">⚽ ${up.name}<small>Starts ${up.starts} · ${up.players} in · pick your champion before kick-off</small></span><span class="btn">Join</span></a></section>
+   <section class="slip"><div class="sec">Settled slips</div>${championships.filter(c => c.status === 'ended').map(c => `<a class="crow" href="#"><span class="yr">${c.year}</span><span class="nm">${c.sport === 'hockey' ? '🏒' : '⚽'} ${c.name}${c.test ? ' · test' : ''}<small>🥇 ${c.standings[0]}${c.standings[1] ? ' · 🥈 ' + c.standings[1] : ''}${c.last ? ' · paid double: ' + c.last : ''}</small></span><span class="you">you<b>${c.myRank}.</b></span></a>`).join('')}</section>
+  </div><aside>
+   <section class="slip facts"><div class="sec">Titles</div>${allTime.titles.map(([n, t]) => `<div><span>${n}</span><b>${'🏆'.repeat(t)}</b></div>`).join('')}</section>
+   <section class="slip facts"><div class="sec">Most common result</div>${allTime.results.map(([s, c]) => `<div><span class="mono">${s}</span><b class="mono">${c}×</b></div>`).join('')}</section>
+   <section class="slip facts"><div class="sec">Favourite pick</div>${allTime.picks.map(([s, w, c]) => `<div><span class="mono">${s}</span><b>${w} · ${c}×</b></div>`).join('')}</section>
+  </aside></div>`;
+}
+
+if (page === 'list') listPage(); else detailsPage();
+app.addEventListener('input', e => {
+  const box = e.target.closest('.boxes'); if (!box) return;
+  e.target.value = e.target.value.replace(/\D/g, '');
+  const [h, a] = box.querySelectorAll('input');
+  if (e.target === h && h.value) a.focus();
+  const ln = box.closest('.line'), m = matches.find(x => x.id === ln.dataset.m);
+  const done = h.value && a.value, tie = done && h.value === a.value;
+  ln.querySelector('[data-saved]').textContent = done ? (tie ? 'no ties in hockey, genius' : 'saved') : '';
+  // move your token along the spread as you type
+  ln.querySelectorAll('.tok.you').forEach(t => t.remove());
+  if (done && !tie) {
+    const pk = [+h.value, +a.value], b = ln.querySelector(`[data-b="${bucket(pk)}"]`);
+    b.insertAdjacentHTML('beforeend', `<span class="tok you ${pk[0] > pk[1] ? '' : 'away'}" title="You ${pk.join(':')}">You ${pk.join(':')}</span>`);
+  }
+});
+</script>
+</body>
+</html>

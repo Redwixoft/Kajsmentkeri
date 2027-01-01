@@ -33,6 +33,10 @@ public class PercentagePredictionConclusionDto
     public int SubmittedRecalls { get; init; }
     public IReadOnlyList<string> PendingUserNames { get; init; } = Array.Empty<string>();
     public int KnownOutcomeCount { get; init; }
+
+    /// <summary>Points for answering 50 % on every question: 50 per known outcome, whatever happened.</summary>
+    public int FiftyFiftyPoints => KnownOutcomeCount * 50;
+
     public IReadOnlyList<PercentagePredictorRankDto> Ranking { get; init; } = Array.Empty<PercentagePredictorRankDto>();
     public IReadOnlyList<PercentageQuestionResultDto> Questions { get; init; } = Array.Empty<PercentageQuestionResultDto>();
 }

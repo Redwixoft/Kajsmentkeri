@@ -3,15 +3,118 @@
 @using Kajsmentkeri.Application.Interfaces
 @{
     ViewData["Title"] = "Výsledky percentuálnych otázok";
+    var results = Model.Results;
+
+    // Both rankings cover everyone who has already answered the recall round.
+    var byRecall = results.Ranking.OrderBy(r => r.TotalAbsoluteDifference).ThenBy(r => r.UserName).ToList();
+    var byPoints = results.Ranking;
+    var maxPoints = results.KnownOutcomeCount * 100;
+
+    static string DiffText(int d) => d > 0 ? $"+{d}" : d.ToString();
 }
 
 <div class="container mt-4">
-    <h2>Výsledky percentuálnych otázok</h2>
+    <h1 class="h2">Výsledky percentuálnych otázok</h1>
     <p class="text-muted">Nastav, či sa udalosť počas roka stala. Zmena sa okamžite prejaví na stránke so spomínaním aj vo vyhodnotení.</p>
 
     @if (Request.Query.ContainsKey("saved"))
     {
         <div class="alert alert-success">Uložené.</div>
+    }
+
+    <p>
+        Na spomínanie odpovedalo <strong>@results.SubmittedRecalls z @results.TotalParticipants</strong>.
+        @if (results.PendingUserNames.Count > 0)
+        {
+            <span class="text-muted">Chýbajú: @string.Join(", ", results.PendingUserNames)</span>
+        }
+    </p>
+
+    @if (results.Ranking.Count > 0)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <h2 class="h5">Kto si pamätá najlepšie</h2>
+                <p class="text-muted small">Priemerný rozdiel medzi pôvodným a spomínaným tipom zo všetkých otázok. Menej je lepšie.</p>
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th class="text-center">#</th>
+                            <th>Hráč</th>
+                            <th class="text-end">Priemerná odchýlka</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in byRecall)
+                        {
+                            <tr>
+                                <td class="text-center">@(byRecall.Count(o => o.TotalAbsoluteDifference < r.TotalAbsoluteDifference) + 1)</td>
+                                <td>
+                                    @r.UserName
+                                    @if (byRecall[0].TotalAbsoluteDifference != byRecall[^1].TotalAbsoluteDifference)
+                                    {
+                                        if (r.TotalAbsoluteDifference == byRecall[0].TotalAbsoluteDifference)
+                                        {
+                                            <span class="badge bg-success">Najlepší</span>
+                                        }
+                                        else if (r.TotalAbsoluteDifference == byRecall[^1].TotalAbsoluteDifference)
+                                        {
+                                            <span class="badge bg-danger">Najhorší</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end fw-bold">@((r.TotalAbsoluteDifference / (double)IPercentagePredictionService.QuestionCount).ToString("0.0")) p. b.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h2 class="h5">Kto mal najlepší odhad</h2>
+                <p class="text-muted small">Body za pôvodné tipy zo všetkých otázok so známym výsledkom (@results.KnownOutcomeCount z @IPercentagePredictionService.QuestionCount). Viac je lepšie. Kto by všade tipol 50 %, mal by @results.FiftyFiftyPoints b.</p>
+                @if (results.KnownOutcomeCount == 0)
+                {
+                    <div class="alert alert-info">Najprv nastav výsledok aspoň jednej otázky.</div>
+                }
+                else
+                {
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th class="text-center">#</th>
+                            <th>Hráč</th>
+                            <th class="text-end">Body</th>
+                            <th class="text-end">Oproti 50/50</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in byPoints)
+                        {
+                            <tr>
+                                <td class="text-center">@(byPoints.Count(o => o.TotalPoints > r.TotalPoints) + 1)</td>
+                                <td>
+                                    @r.UserName
+                                    @if (byPoints[0].TotalPoints != byPoints[^1].TotalPoints)
+                                    {
+                                        if (r.TotalPoints == byPoints[0].TotalPoints)
+                                        {
+                                            <span class="badge bg-success">Najlepší</span>
+                                        }
+                                        else if (r.TotalPoints == byPoints[^1].TotalPoints)
+                                        {
+                                            <span class="badge bg-danger">Najhorší</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end fw-bold">@r.TotalPoints <span class="text-muted fw-normal small">/ @maxPoints</span></td>
+                                <td class="text-end"><partial name="_VersusFiftyFifty" model="r.TotalPoints - results.FiftyFiftyPoints" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                }
+            </div>
+        </div>
     }
 
     <form method="post">
@@ -31,6 +134,36 @@
                     <input type="radio" class="btn-check" name="Outcomes[@i]" id="o-@q-unknown" value="" checked="@(current == null)" />
                     <label class="btn btn-outline-secondary btn-sm" for="o-@q-unknown">Neznáme</label>
                 </div>
+                @{
+                    var answers = results.Questions.FirstOrDefault(r => r.QuestionNumber == q)?.Answers;
+                }
+                @if (answers is { Count: > 0 })
+                {
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-1" style="max-width: 40rem;">
+                            <thead>
+                                <tr>
+                                    <th>Hráč</th>
+                                    <th class="text-end">Pôvodný tip</th>
+                                    <th class="text-end">Spomínaný tip</th>
+                                    <th class="text-end">Rozdiel</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var a in answers.OrderByDescending(a => Math.Abs(a.Difference)))
+                                {
+                                    <tr>
+                                        <td>@a.UserName</td>
+                                        <td class="text-end">@a.Original %</td>
+                                        <td class="text-end">@a.Recalled %</td>
+                                        <td class="text-end fw-bold">@DiffText(a.Difference)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-muted small">Priemerná odchýlka: @answers.Average(a => Math.Abs(a.Difference)).ToString("0.#") p. b.</div>
+                }
             </div>
         }
 

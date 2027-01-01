@@ -84,6 +84,7 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<ITimeService, TimeService>();
 builder.Services.AddScoped<IImportService, ImportService>();
 builder.Services.AddScoped<IPercentagePredictionService, PercentagePredictionService>();
+builder.Services.AddScoped<IYearlyPredictionService, YearlyPredictionService>();
 builder.Services.AddScoped<ISafeLockService, SafeLockService>();
 builder.Services.AddScoped<ISecretSantaService, SecretSantaService>();
 

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web (test db)",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "Kajsmentkeri.Web", "--launch-profile", "http", "-p:RollForward=Major"],
+      "port": 5274
+    }
+  ]
+}

@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<PercentagePrediction> PercentagePredictions => Set<PercentagePrediction>();
     public DbSet<PercentagePredictionRecall> PercentagePredictionRecalls => Set<PercentagePredictionRecall>();
     public DbSet<PercentagePredictionOutcome> PercentagePredictionOutcomes => Set<PercentagePredictionOutcome>();
+    public DbSet<YearlyPrediction> YearlyPredictions => Set<YearlyPrediction>();
     public DbSet<ChampionshipParticipation> ChampionshipParticipations => Set<ChampionshipParticipation>();
     public DbSet<SafeLock> SafeLocks => Set<SafeLock>();
     public DbSet<SecretSantaRuleAssignment> SecretSantaRuleAssignments => Set<SecretSantaRuleAssignment>();
@@ -84,6 +85,10 @@ public class AppDbContext : DbContext
             e.HasKey(o => o.QuestionNumber);
             e.Property(o => o.QuestionNumber).ValueGeneratedNever();
         });
+
+        modelBuilder.Entity<YearlyPrediction>()
+            .HasIndex(p => new { p.UserId, p.Year })
+            .IsUnique();
 
         // ChampionshipParticipation
         modelBuilder.Entity<ChampionshipParticipation>()

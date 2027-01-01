@@ -17,5 +17,9 @@ public interface IPercentagePredictionService
     Task<IReadOnlyDictionary<int, bool?>> GetOutcomesAsync();
     Task SetOutcomesAsync(IReadOnlyDictionary<int, bool?> outcomes);
 
-    Task<PercentagePredictionConclusionDto> GetConclusionAsync();
+    /// <param name="includePartial">
+    /// When true, results of users who already answered the recall round are returned even before
+    /// everyone has answered. Admin use only; players must wait for the full reveal.
+    /// </param>
+    Task<PercentagePredictionConclusionDto> GetConclusionAsync(bool includePartial = false);
 }

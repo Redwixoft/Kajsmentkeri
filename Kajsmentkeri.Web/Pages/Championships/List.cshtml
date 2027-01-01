@@ -2,196 +2,153 @@
 @model Kajsmentkeri.Web.Pages.Championships.ListModel
 @{
     ViewData["Title"] = "Championships";
+    int? sport = Model.SportType.HasValue ? (int?)Model.SportType : null;
+    var live = Model.Championships.Where(c => !c.IsEnded).ToList();
+    var archive = Model.Championships.Where(c => c.IsEnded).ToList();
+    string? SortState(string asc, string desc) => Model.CurrentSort == asc ? "ascending" : Model.CurrentSort == desc ? "descending" : null;
+    string Arrow(string asc, string desc) => Model.CurrentSort == asc ? " ↑" : Model.CurrentSort == desc ? " ↓" : "";
+
+    async Task Row(Kajsmentkeri.Web.Pages.Championships.ListModel.ChampionshipViewModel c)
+    {
+        var icon = c.Type == Kajsmentkeri.Domain.ChampionshipType.Football ? "⚽" : "🏒";
+        <div class="kp-row">
+            <span class="yr">@c.Year</span>
+            <span class="nm">
+                <a asp-page="/Championships/Details" asp-route-id="@c.Id"><span aria-hidden="true">@icon</span> @c.Name</a>
+                @if (c.IsTest) { <span class="kp-tag gold">Test</span> }
+                @if (c.Standings.Any())
+                {
+                    var medals = new[] { "🥇", "🥈", "🥉" };
+                    var top3 = c.Standings.Where(s => s.Position <= 3).ToList();
+                    var extra = c.Standings.FirstOrDefault(s => s.Position > 3);
+                    <small>
+                        @for (var i = 0; i < top3.Count; i++)
+                        {
+                            if (i > 0) { <text> · </text> }
+                            <text>@medals[top3[i].Position - 1] </text><span class="@(top3[i].UserName == Model.CurrentUserName ? "fw-bold text-dark" : "")">@top3[i].UserName</span>
+                        }
+                        @if (extra != null)
+                        {
+                            <text> · @(extra.Position >= 5 ? "… " : "")@(extra.Position). </text><span class="@(extra.UserName == Model.CurrentUserName ? "fw-bold text-dark" : "")">@extra.UserName</span>
+                        }
+                    </small>
+                }
+                else if (!c.IsEnded)
+                {
+                    <small>In progress</small>
+                }
+                @if (c.TotalWinners + c.TotalLuckers + c.TotalOnlyOnes > 0)
+                {
+                    <span class="agg">@c.TotalWinners winners · @c.TotalLuckers luckers · @c.TotalOnlyOnes only ones</span>
+                }
+            </span>
+            <span class="rt">
+                @if (!c.IsEnded)
+                {
+                    <a class="kp-btn sm red" asp-page="/Championships/Details" asp-route-id="@c.Id">Open</a>
+                }
+                @if (Model.IsAdmin)
+                {
+                    <a asp-page="/Championships/Edit" asp-route-id="@c.Id" class="kp-btn sm ghost" aria-label="Edit @c.Name @c.Year">Edit</a>
+                    <button type="button" class="kp-btn sm ghost" data-bs-toggle="modal" data-bs-target="#copyModal" data-id="@c.Id" data-name="@c.Name" aria-label="Copy @c.Name @c.Year">Copy</button>
+                    <button type="button" class="kp-btn sm ghost" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="@c.Id" data-name="@c.Name" aria-label="Delete @c.Name @c.Year" style="color:var(--kp-red)!important">Delete</button>
+                }
+            </span>
+        </div>
+    }
 }
 
-<h2>Championships</h2>
+<div class="kp-hero">
+    <span class="kp-bar" aria-hidden="true">🏆</span>
+    <div class="kp-ttl"><h1>Championships</h1><div class="kp-sub"><span>@Model.Championships.Count in the archive</span></div></div>
+</div>
 
-@if (Model.IsAdmin)
-{
-    <a class="btn btn-primary mb-3" asp-page="/Championships/Add">Add Championship</a>
-}
+<div class="d-flex flex-wrap align-items-center gap-2">
+    <nav class="kp-filters" aria-label="Sport">
+        <a asp-page="./List" asp-route-sortOrder="@Model.CurrentSort" aria-current="@(Model.SportType == null ? "true" : null)">Both</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.CurrentSort" asp-route-sportType="@((int)Kajsmentkeri.Domain.ChampionshipType.IceHockey)" aria-current="@(Model.SportType == Kajsmentkeri.Domain.ChampionshipType.IceHockey ? "true" : null)">🏒 Hockey</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.CurrentSort" asp-route-sportType="@((int)Kajsmentkeri.Domain.ChampionshipType.Football)" aria-current="@(Model.SportType == Kajsmentkeri.Domain.ChampionshipType.Football ? "true" : null)">⚽ Football</a>
+    </nav>
+    @if (Model.IsAdmin)
+    {
+        <a class="kp-btn sm ms-auto mt-2" asp-page="/Championships/Add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add championship</a>
+    }
+</div>
 
-<div class="btn-group mb-3" role="group" aria-label="Sport type filter">
-    <a asp-page="./List" class="btn @(Model.SportType == null ? "btn-primary" : "btn-outline-primary")">
-        Both
-    </a>
-    <a asp-page="./List" asp-route-sportType="@((int)Kajsmentkeri.Domain.ChampionshipType.IceHockey)"
-       class="btn @(Model.SportType == Kajsmentkeri.Domain.ChampionshipType.IceHockey ? "btn-primary" : "btn-outline-primary")">
-        🏒 Ice Hockey
-    </a>
-    <a asp-page="./List" asp-route-sportType="@((int)Kajsmentkeri.Domain.ChampionshipType.Football)"
-       class="btn @(Model.SportType == Kajsmentkeri.Domain.ChampionshipType.Football ? "btn-primary" : "btn-outline-primary")">
-        ⚽ Football
-    </a>
+<div class="kp-ldet mt-2">
+<div>
+    @if (live.Any())
+    {
+        <h2 class="kp-h2">On air <small>championships in progress</small></h2>
+        foreach (var c in live) { await Row(c); }
+    }
+
+    <h2 class="kp-h2">Archive</h2>
+    <div class="kp-sort" role="group" aria-label="Sort championships">
+        <span>Sort:</span>
+        <a asp-page="./List" asp-route-sortOrder="@Model.YearSort" asp-route-sportType="@sport" aria-current="@(SortState("year", "year_desc") != null || string.IsNullOrEmpty(Model.CurrentSort) ? "true" : null)">Year@(string.IsNullOrEmpty(Model.CurrentSort) ? " ↓" : Arrow("year", "year_desc"))</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.NameSort" asp-route-sportType="@sport" aria-current="@(SortState("name", "name_desc") != null ? "true" : null)">Name@(Arrow("name", "name_desc"))</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.WinnersSort" asp-route-sportType="@sport" aria-current="@(SortState("winners", "winners_desc") != null ? "true" : null)">Winners@(Arrow("winners", "winners_desc"))</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.LuckersSort" asp-route-sportType="@sport" aria-current="@(SortState("luckers", "luckers_desc") != null ? "true" : null)">Luckers@(Arrow("luckers", "luckers_desc"))</a>
+        <a asp-page="./List" asp-route-sortOrder="@Model.OnlyOnesSort" asp-route-sportType="@sport" aria-current="@(SortState("onlyones", "onlyones_desc") != null ? "true" : null)">Only ones@(Arrow("onlyones", "onlyones_desc"))</a>
+    </div>
+    @if (archive.Any())
+    {
+        foreach (var c in archive) { await Row(c); }
+    }
+    else
+    {
+        <p class="text-muted">No finished championships yet.</p>
+    }
 </div>
 
 @if (Model.Stats.TopResults.Count > 0 || Model.Stats.TopPredictions.Count > 0)
 {
-    <div class="card bg-light border mb-4">
-        <div class="card-header fw-semibold" style="font-size: 0.85rem; cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#statsSection">
-            📊 All-Time Stats
-        </div>
-        <div class="collapse show" id="statsSection">
-            <div class="card-body p-3">
-                <div class="row g-3">
-                    @if (Model.Stats.TopResults.Count > 0)
-                    {
-                        <div class="col-sm-6 col-lg-3">
-                            <div class="border rounded p-2 h-100 bg-white">
-                                <div class="text-muted mb-1" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Most Common Result</div>
-                                @for (int i = 0; i < Model.Stats.TopResults.Count; i++)
-                                {
-                                    var (score, count) = Model.Stats.TopResults[i];
-                                    <div class="d-flex justify-content-between align-items-baseline @(i == 0 ? "fw-bold" : "text-muted small")">
-                                        <span>@(i + 1). @score</span>
-                                        <span>@count/@Model.Stats.TotalMatchesWithResults</span>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                    @if (Model.Stats.TopLuckers.Count > 0)
-                    {
-                        <div class="col-sm-6 col-lg-3">
-                            <div class="border rounded p-2 h-100 bg-white">
-                                <div class="text-muted mb-1" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Most Common Lucker 🎯</div>
-                                @for (int i = 0; i < Model.Stats.TopLuckers.Count; i++)
-                                {
-                                    var (score, count) = Model.Stats.TopLuckers[i];
-                                    <div class="d-flex justify-content-between align-items-baseline @(i == 0 ? "fw-bold" : "text-muted small")">
-                                        <span>@(i + 1). @score</span>
-                                        <span>@count/@Model.Stats.TotalExactScorePredictions</span>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                    @if (Model.Stats.TopPredictions.Count > 0)
-                    {
-                        <div class="col-sm-6 col-lg-3">
-                            <div class="border rounded p-2 h-100 bg-white">
-                                <div class="text-muted mb-1" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Top Predictions</div>
-                                @for (int i = 0; i < Model.Stats.TopPredictions.Count; i++)
-                                {
-                                    var (score, count, topUser, topUserCount) = Model.Stats.TopPredictions[i];
-                                    <div class="@(i == 0 ? "fw-bold" : "text-muted small") @(i > 0 ? "mt-1" : "")">
-                                        <div class="d-flex justify-content-between align-items-baseline">
-                                            <span>@(i + 1). @score</span>
-                                            <span>@count×</span>
-                                        </div>
-                                        @if (topUser != null)
-                                        {
-                                            <div class="text-muted fw-normal" style="font-size: 0.72rem;">Most by <strong>@topUser</strong> (@topUserCount×)</div>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                    @if (Model.Stats.LeastCommonPredictions.Count > 0)
-                    {
-                        <div class="col-sm-6 col-lg-3">
-                            <div class="border rounded p-2 h-100 bg-white">
-                                <div class="text-muted mb-1" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Least Common Predictions</div>
-                                @for (int i = 0; i < Model.Stats.LeastCommonPredictions.Count; i++)
-                                {
-                                    var (score, count, users) = Model.Stats.LeastCommonPredictions[i];
-                                    <div class="@(i == 0 ? "fw-bold" : "text-muted small") @(i > 0 ? "mt-1" : "")">
-                                        <div class="d-flex justify-content-between align-items-baseline">
-                                            <span>@(i + 1). @score</span>
-                                            <span>@count×</span>
-                                        </div>
-                                        @if (users.Count > 0)
-                                        {
-                                            <div class="text-muted fw-normal" style="font-size: 0.72rem;">@string.Join(", ", users)</div>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
+    <aside aria-labelledby="allTimeHead">
+        <h2 class="kp-h2" id="allTimeHead">All-time</h2>
+        <div class="kp-box">
+            <div class="kp-statgrid">
+                @if (Model.Stats.TopResults.Count > 0)
+                {
+                    <div><div class="k">Most common result</div>
+                        @foreach (var (score, count) in Model.Stats.TopResults)
+                        {
+                            <div class="r"><span>@score</span><span>@count/@Model.Stats.TotalMatchesWithResults</span></div>
+                        }
+                    </div>
+                }
+                @if (Model.Stats.TopLuckers.Count > 0)
+                {
+                    <div><div class="k">Lucky scores 🎯</div>
+                        @foreach (var (score, count) in Model.Stats.TopLuckers)
+                        {
+                            <div class="r"><span>@score</span><span>@count/@Model.Stats.TotalExactScorePredictions</span></div>
+                        }
+                    </div>
+                }
+                @if (Model.Stats.TopPredictions.Count > 0)
+                {
+                    <div><div class="k">Top picks</div>
+                        @foreach (var (score, count, topUser, topUserCount) in Model.Stats.TopPredictions)
+                        {
+                            <div class="r"><span>@score @if (topUser != null) {<small>@topUser @(topUserCount)×</small>}</span><span>@count×</span></div>
+                        }
+                    </div>
+                }
+                @if (Model.Stats.LeastCommonPredictions.Count > 0)
+                {
+                    <div><div class="k">Rarest picks</div>
+                        @foreach (var (score, count, users) in Model.Stats.LeastCommonPredictions)
+                        {
+                            <div class="r"><span>@score @if (users.Count > 0) {<small>@string.Join(", ", users)</small>}</span><span>@count×</span></div>
+                        }
+                    </div>
+                }
             </div>
         </div>
-    </div>
+    </aside>
 }
-
-<table class="table table-striped">
-    <thead>
-        @{
-            string Arrow(string asc, string desc) =>
-                Model.CurrentSort == asc ? " ↑" : Model.CurrentSort == desc ? " ↓" : "";
-        }
-        <tr>
-            <th><a asp-page="./List" asp-route-sortOrder="@Model.NameSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">Name@(Arrow("name", "name_desc"))</a></th>
-            <th><a asp-page="./List" asp-route-sortOrder="@Model.YearSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">Year@(Arrow("year", ""))</a></th>
-            <th>Standings</th>
-            <th><a asp-page="./List" asp-route-sortOrder="@Model.WinnersSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">Winners@(Arrow("winners", "winners_desc"))</a></th>
-            <th><a asp-page="./List" asp-route-sortOrder="@Model.LuckersSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">Luckers@(Arrow("luckers", "luckers_desc"))</a></th>
-            <th><a asp-page="./List" asp-route-sortOrder="@Model.OnlyOnesSort" asp-route-sportType="@(Model.SportType.HasValue ? (int?)Model.SportType : null)" class="text-decoration-none text-dark">Only Ones@(Arrow("onlyones", "onlyones_desc"))</a></th>
-            @if (Model.IsAdmin)
-            {
-                <th></th>
-            }
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model.Championships)
-        {
-            <tr>
-                <td>
-                    @(item.Type == Kajsmentkeri.Domain.ChampionshipType.Football ? "⚽" : "🏒")
-                    <a asp-page="/Championships/Details" asp-route-id="@item.Id">@item.Name</a>
-                    @if (item.IsTest)
-                    {
-                        <span class="badge bg-warning text-dark">TEST</span>
-                    }
-                </td>
-                <td>@item.Year</td>
-                <td>
-                    @{
-                        var medals = new[] { "🥇", "🥈", "🥉" };
-                        var top3 = item.Standings.Where(s => s.Position <= 3).ToList();
-                        var extra = item.Standings.FirstOrDefault(s => s.Position > 3);
-                    }
-                    @for (int i = 0; i < top3.Count; i++)
-                    {
-                        if (i > 0) { <text>, </text> }
-                        var isCurrent = top3[i].UserName == Model.CurrentUserName;
-                        <text>@medals[top3[i].Position - 1] </text><span class="@(isCurrent ? "fw-bold" : "")">@top3[i].UserName</span>
-                    }
-                    @if (extra != null)
-                    {
-                        <text>@(top3.Count > 0 ? ", " : "")</text>
-                        @if (extra.Position >= 5)
-                        {
-                            <text>..., </text>
-                        }
-                        var extraIsCurrent = extra.UserName == Model.CurrentUserName;
-                        <text>@extra.Position. </text><span class="@(extraIsCurrent ? "fw-bold" : "")">@extra.UserName</span>
-                    }
-                </td>
-                <td>@(item.TotalWinners > 0 ? item.TotalWinners.ToString() : "")</td>
-                <td>@(item.TotalLuckers > 0 ? item.TotalLuckers.ToString() : "")</td>
-                <td>@(item.TotalOnlyOnes > 0 ? item.TotalOnlyOnes.ToString() : "")</td>
-                @if (Model.IsAdmin)
-                {
-                    <td>
-                        <a asp-page="/Championships/Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">
-                            Edit
-                        </a>
-                        <button type="button" class="btn btn-sm btn-secondary ms-1" data-bs-toggle="modal" data-bs-target="#copyModal" data-id="@item.Id" data-name="@item.Name">
-                            Copy
-                        </button>
-                        <button type="button" class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="@item.Id" data-name="@item.Name">
-                            Delete
-                        </button>
-                    </td>
-                }
-            </tr>
-        }
-    </tbody>
-</table>
+</div>
 
 <!-- Copy Confirmation Modal -->
 <div class="modal fade" id="copyModal" tabindex="-1" aria-labelledby="copyModalLabel" aria-hidden="true">

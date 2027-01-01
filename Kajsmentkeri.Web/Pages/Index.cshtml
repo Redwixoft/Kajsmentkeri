@@ -1,7 +1,8 @@
 ﻿@page
 @model Kajsmentkeri.Web.Pages.IndexModel
 @{
+    ViewData["Title"] = "Home";
 }
-
-<h1>Welcome to Kajsmentkeri</h1>
-<p>This is now using Razor Pages only.</p>
+@* OnGetAsync always redirects to the latest championship (or the list); this is only a fallback. *@
+<h1 class="h2">Kajšmentkeri Tipovačka</h1>
+<p><a asp-page="/Championships/List">Go to championships</a></p>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3 · Wallchart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root {
+  --print: #14213d; --paper: #ffffff; --wall: #e9edf3; --line: #c9d1de;
+  --grpA: #ff5a1f; --grpB: #00a3a1; --gold: #ffc21a;
+  --mine: #2340c8;
+  font-family: "Bricolage Grotesque", "Trebuchet MS", sans-serif; color: var(--print); background: var(--wall);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+::selection { background: var(--gold); }
+.hand { font-family: "Patrick Hand", "Comic Sans MS", cursive; font-weight: 400; letter-spacing: .01em; }
+
+/* shell */
+.top { background: var(--print); color: #fff; }
+.top-in { max-width: 1280px; margin: 0 auto; padding: 0 14px; height: 54px; display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; gap: 8px; align-items: center; color: #fff; text-decoration: none; font-weight: 800; font-stretch: 80%; font-size: 18px; }
+.brand img { height: 28px; background: #fff; border-radius: 6px; padding: 2px; }
+.top nav { margin-left: auto; display: flex; gap: 4px; }
+.top nav a { color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 7px 11px; border-radius: 999px; opacity: .8; }
+.top nav a[aria-current] { background: #fff; color: var(--print); opacity: 1; }
+@media (max-width: 460px) { .brand span { display: none; } }
+
+main { max-width: 1280px; margin: 0 auto; padding: 14px 12px 40px; }
+.poster { background: var(--paper); border-radius: 4px; box-shadow: 0 1px 0 rgba(20,33,61,.06), 0 8px 24px -12px rgba(20,33,61,.25); }
+.title { padding: 18px 16px 14px; border-bottom: 6px solid var(--print); position: relative; overflow: hidden; }
+.title h1 { margin: 0; font-weight: 800; font-size: 34px; line-height: .95; letter-spacing: -.02em; text-transform: uppercase; font-stretch: 78%; }
+.title .sub { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-weight: 600; }
+.title .stamp { position: absolute; right: -6px; top: 12px; background: var(--gold); padding: 6px 14px 6px 12px; font-weight: 800; font-size: 13px; transform: rotate(4deg); }
+.flag { width: 26px; height: 18px; object-fit: cover; border: 1.5px solid var(--print); border-radius: 2px; vertical-align: -3px; }
+h2 { font-weight: 800; font-stretch: 78%; text-transform: uppercase; font-size: 18px; margin: 0; padding: 12px 16px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+h2 small { font-weight: 600; text-transform: none; font-size: 12px; font-stretch: 100%; opacity: .7; }
+
+/* fill-in boxes */
+.fix { display: grid; grid-template-columns: 6px 1fr; border-top: 1.5px solid var(--print); }
+.fix .grp { background: var(--grpA); }
+.fix .grp.B { background: var(--grpB); }
+.fix .body { padding: 10px 14px 12px; }
+.fix .meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+.fix .meta .soon { background: var(--gold); padding: 0 6px; }
+.fix .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-top: 8px; }
+.fix .tm { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; font-stretch: 85%; text-transform: uppercase; min-width: 0; }
+.fix .tm.a { justify-content: flex-end; }
+.cells { display: flex; gap: 0; border: 2px solid var(--print); }
+.cells input, .cells .c { width: 46px; height: 50px; border: 0; text-align: center; font-family: "Patrick Hand", cursive; font-size: 32px; color: var(--mine); background: #fff; padding: 0; }
+.cells input + input, .cells .c + .c { border-left: 2px solid var(--print); }
+.cells input:focus { outline: none; background: #fff7d1; }
+.cells.res .c { font-family: inherit; font-weight: 800; font-size: 24px; color: var(--print); display: grid; place-items: center; background: #f4f6fa; }
+.fix .foot { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+.fix .foot .ok { color: var(--mine); font-family: "Patrick Hand", cursive; font-size: 17px; }
+.inks { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 8px; font-size: 18px; }
+.inks span small { font-family: "Bricolage Grotesque", sans-serif; font-size: 10px; font-weight: 700; opacity: .7; margin-right: 3px; }
+.mark { position: relative; display: inline-block; padding: 0 3px; }
+.mark.exact::after, .mark.only-exact::after { content: ""; position: absolute; inset: -1px -2px; border: 1.8px solid currentColor; border-radius: 50% 45% 50% 48%; transform: rotate(-6deg); }
+.mark.miss { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .55; }
+.mark .t { font-size: .65em; margin-left: 1px; }
+.mine-line { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.mine-line .hand { font-size: 22px; color: var(--mine); }
+.pts { font-weight: 800; background: var(--print); color: #fff; border-radius: 3px; padding: 0 6px; font-size: 13px; }
+.pts.zero { background: none; color: var(--print); border: 1.5px solid var(--print); }
+details summary { cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+details summary::-webkit-details-marker { display: none; }
+
+/* standings */
+.table { padding: 0 8px 10px; }
+.row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; padding: 7px 8px; border-top: 1.5px dashed var(--line); }
+.row:first-child { border-top: 0; }
+.row .rk { font-weight: 800; font-size: 20px; text-align: center; }
+.row .nm { font-family: "Patrick Hand", cursive; font-size: 22px; line-height: 1; }
+.row .nm small { font-family: "Bricolage Grotesque", sans-serif; font-size: 11px; font-weight: 700; color: var(--print); opacity: .65; margin-left: 4px; }
+.row .p { font-weight: 800; font-size: 22px; }
+.row.me { background: #eef1ff; border-radius: 6px; }
+.row .mv { font-size: 11px; font-weight: 800; display: block; text-align: center; }
+.up { color: #138a3c; } .dn { color: #d7263d; }
+.tally { letter-spacing: -1px; font-size: 12px; opacity: .8; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; font-weight: 600; padding: 8px 16px 12px; }
+.legend .hand { font-size: 18px; }
+
+/* wallchart grid (desktop) */
+.wall { overflow: auto; max-height: 78vh; }
+.wall table { border-collapse: separate; border-spacing: 0; }
+.wall th, .wall td { border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); padding: 4px 8px; white-space: nowrap; text-align: center; }
+.wall thead th { position: sticky; top: 0; background: #fff; z-index: 2; border-bottom: 3px solid var(--print); font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 20px; }
+.wall tbody th { position: sticky; left: 0; background: #fff; z-index: 1; text-align: left; font-weight: 700; font-size: 13px; border-right: 3px solid var(--print); }
+.wall thead th:first-child { left: 0; z-index: 3; font-family: inherit; font-size: 12px; font-weight: 800; }
+.wall td { font-family: "Patrick Hand", cursive; font-size: 20px; }
+.wall td.res { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 15px; background: #f4f6fa; }
+.wall tr.today td, .wall tr.today th { background: #fff7d1; }
+.wall .g { display: inline-block; width: 5px; height: 14px; vertical-align: -2px; margin-right: 6px; }
+
+.chart svg { width: 100%; display: block; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 16px; border-top: 1.5px dashed var(--line); font-size: 14px; }
+.facts b { text-align: right; }
+
+/* list */
+.lhead { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 6px 4px 12px; }
+.lhead h1 { margin: 0; font-weight: 800; font-stretch: 78%; text-transform: uppercase; font-size: 30px; letter-spacing: -.01em; }
+.chips { display: flex; gap: 4px; }
+.chips button { border: 2px solid var(--print); background: #fff; border-radius: 999px; padding: 4px 11px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--print); color: #fff; }
+.livep { display: block; text-decoration: none; color: inherit; margin-bottom: 14px; }
+.livep .title h1 { font-size: 30px; }
+.livep .next { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; }
+.btn { display: inline-block; background: var(--print); color: #fff; padding: 9px 14px; font-weight: 800; border-radius: 4px; text-decoration: none; }
+.btn.alt { background: var(--gold); color: var(--print); }
+.past { display: grid; grid-template-columns: 58px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border-top: 1.5px dashed var(--line); text-decoration: none; color: inherit; }
+.past .yr { font-weight: 800; font-size: 26px; font-stretch: 78%; }
+.past .nm { font-weight: 700; }
+.past .w { font-family: "Patrick Hand", cursive; font-size: 19px; }
+.past .you { text-align: right; font-size: 12px; font-weight: 700; }
+.past .you b { display: block; font-size: 22px; }
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; background: var(--line); }
+.board > div { background: #fff; padding: 10px 14px; }
+.board .k { font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: .7; }
+.board .v { font-family: "Patrick Hand", cursive; font-size: 20px; line-height: 1.15; }
+
+.stack { display: grid; gap: 14px; }
+@media (min-width: 1000px) {
+  .det { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .title h1 { font-size: 48px; }
+  .ldet { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+}
+@media (max-width: 999px) { .only-wide { display: none; } }
+@media (max-width: 520px) {
+  .fix .tm { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+  .fix .tm.a { align-items: flex-end; text-align: right; }
+  .fix .tm.a img { order: -1; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="?p=list"><img src="logo.png" alt=""><span>Kajšmentkeri Tipovačka</span></a>
+  <nav aria-label="Main"><a href="?p=list" aria-current="page">Championships</a><a href="#">Users</a><a href="#">Profile</a></nav>
+</div></header>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const { championship: C, players, matches, me, leader, fmt, flag, score, canSee, deadline, minutesTo, stats, championships, allTime } = K;
+const page = new URLSearchParams(location.search).get('p') || 'details';
+const app = document.getElementById('app');
+const INKS = ['#d7263d', '#1b9e4b', '#7b2cbf', '#8a5a2b', '#d1338a', '#0b8a8f', '#e0701a', '#6b7d12', '#222222', '#b5179e'];
+const ink = {}; let k = 0; players.forEach(p => ink[p.name] = p.me ? '#2340c8' : INKS[k++]);
+const grpB = new Set(['Sweden', 'Czechia', 'Switzerland', 'Germany', 'Denmark', 'United States', 'France', 'Norway']);
+const grp = m => grpB.has(m.home) ? 'B' : 'A';
+const LABEL = { winner: 'correct winner', exact: 'exact score', only: 'only one right', 'only-exact': 'only one, exact', miss: 'no points' };
+const mark = (m, p) => { const pk = m.picks[p]; if (!pk) return '<span style="opacity:.35">–</span>'; if (!canSee(m, me, p)) return '<span title="Hidden until kick-off">🔒</span>'; const s = score(m, p); if (!s) return `<span class="mark" style="color:${ink[p]}">${fmt.pick(pk)}</span>`; return `<span class="mark ${s.kind}" style="color:${ink[p]}" title="${LABEL[s.kind]}, ${s.pts} pts">${fmt.pick(pk)}${s.gotWinner ? `<span class="t">${s.only ? '★' : '✓'}</span>` : ''}</span>`; };
+const badges = p => (p.prevChamp ? ' 👑' : '') + (p.prevLast ? ' 🤡' : '') + (p.hcUsed ? ' 🚀' : '');
+
+function fillIn(m) {
+  const mine = m.picks[K.ME], left = minutesTo(deadline(m, me));
+  return `<div class="fix"><span class="grp ${grp(m)}" aria-hidden="true"></span><div class="body">
+   <div class="meta"><span>Group ${grp(m)} · ${fmt.day(m.kick)} ${fmt.date(m.kick)} ${fmt.time(m.kick)}</span><span class="${left < 60 ? 'soon' : ''}">${left < 60 ? `closes in ${left} min` : fmt.until(left)}</span></div>
+   <div class="vs"><span class="tm"><img class="flag" src="${flag(m.home)}" alt="">${m.home}</span>
+     <span class="cells" data-m="${m.id}"><input inputmode="numeric" maxlength="2" aria-label="${m.home} goals" value="${mine ? mine[0] : ''}"><input inputmode="numeric" maxlength="2" aria-label="${m.away} goals" value="${mine ? mine[1] : ''}"></span>
+     <span class="tm a">${m.away}<img class="flag" src="${flag(m.away)}" alt=""></span></div>
+   <div class="foot"><span>${Object.keys(m.picks).length}/${players.length} filled in${m.no >= 9 ? ` · ${leader.name} closes 10 min early` : ''}</span><span class="ok">${mine ? 'saved ✓' : ''}</span></div>
+   <details><summary>Picks you can see</summary><div class="inks hand">${players.filter(p => !p.me).map(p => `<span><small>${p.name}</small>${mark(m, p.name)}</span>`).join('')}</div></details>
+  </div></div>`;
+}
+
+function played(m) {
+  const s = score(m, K.ME), mine = m.picks[K.ME];
+  return `<div class="fix"><span class="grp ${grp(m)}" aria-hidden="true"></span><div class="body">
+   <div class="meta"><span>Group ${grp(m)} · ${fmt.day(m.kick)} ${fmt.date(m.kick)}</span><span>Match ${m.no}</span></div>
+   <div class="vs"><span class="tm"><img class="flag" src="${flag(m.home)}" alt="">${m.home}</span><span class="cells res"><span class="c">${m.result[0]}</span><span class="c">${m.result[1]}</span></span><span class="tm a">${m.away}<img class="flag" src="${flag(m.away)}" alt=""></span></div>
+   <div class="foot"><span class="mine-line">You ${mine ? mark(m, K.ME).replace('class="mark', 'class="hand mark') : '<span class="hand" style="opacity:.4">—</span>'}${s && s.oneGoalMiss ? ' 🎯' : ''}</span><span class="pts ${s && s.pts ? '' : 'zero'}">+${s ? s.pts : 0}</span></div>
+   <details><summary>Everyone's picks</summary><div class="inks hand">${players.filter(p => !p.me).map(p => `<span><small>${p.name}${m.hc[p.name] ? '🚀' : ''}</small>${mark(m, p.name)}</span>`).join('')}</div></details>
+  </div></div>`;
+}
+
+function table() {
+  return `<div class="table">${players.map(p => `<div class="row ${p.me ? 'me' : ''}"><span class="rk">${p.rank <= 3 ? p.medal : p.rank}${p.move ? `<span class="mv ${p.move > 0 ? 'up' : 'dn'}">${p.move > 0 ? '▲' : '▼'}${Math.abs(p.move)}</span>` : ''}</span>
+   <span><span class="nm" style="color:${ink[p.name]}">${p.name}</span><small style="font-size:11px;font-weight:700;opacity:.65"> ${p.me ? 'you · ' : ''}<img class="flag" style="width:16px;height:11px;border-width:1px" src="${flag(p.winnerPick)}" alt="" title="Picked ${p.winnerPick}"> ${p.winners} winners · <span class="tally" title="${p.exact} exact scores">${'𝍸'.repeat(Math.floor(p.exact / 5))}${'|'.repeat(p.exact % 5)}</span> exact</small>${badges(p)}${p.isLast ? ' 💩' : ''}</span>
+   <span class="p">${p.points}</span></div>`).join('')}</div>`;
+}
+
+function wall() {
+  return `<div class="wall" tabindex="0" role="region" aria-label="The wallchart: everyone's picks"><table><thead><tr><th scope="col">Match</th><th scope="col">Result</th>${players.map(p => `<th scope="col" style="color:${ink[p.name]}">${p.name}</th>`).join('')}</tr></thead><tbody>
+  ${matches.map(m => `<tr class="${!m.result && m.no === 16 ? 'today' : ''}"><th scope="row"><span class="g" style="background:var(--grp${grp(m)})"></span><img class="flag" style="width:18px;height:12px;border-width:1px" src="${flag(m.home)}" alt=""> ${m.home} – ${m.away}</th><td class="res">${m.result ? m.result.join(' : ') : fmt.day(m.kick) + ' ' + fmt.time(m.kick)}</td>${players.map(p => `<td>${mark(m, p.name)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function chart() {
+  const W = 380, H = 190, n = K.finished.length, max = Math.max(...players.map(p => p.points));
+  const x = i => 20 + i * (W - 70) / (n - 1), y = v => H - 14 - v / max * (H - 28);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points race in each player's ink">
+   ${players.map(p => `<polyline fill="none" stroke="${ink[p.name]}" stroke-width="${p.me ? 3 : 1.6}" stroke-linecap="round" stroke-linejoin="round" points="${p.cumulative.map((v, j) => x(j) + ',' + y(v)).join(' ')}"/>`).join('')}
+   ${players.slice(0, 3).concat(me).map(p => `<text x="${x(n - 1) + 5}" y="${y(p.points) + 5}" font-family="Patrick Hand" font-size="15" fill="${ink[p.name]}">${p.name}</text>`).join('')}</svg>`;
+}
+
+function detailsPage() {
+  const up = matches.filter(m => !m.result), done = matches.filter(m => m.result).reverse();
+  app.innerHTML = `<div class="det"><div class="stack">
+   <section class="poster"><div class="title"><span class="stamp">€${C.entryFee} to the winner</span>
+     <h1>IIHF World<br>Championship 2026</h1>
+     <div class="sub"><span><img class="flag" src="flags/Switzerland.png" alt=""> Zurich & Fribourg</span><span>Match 16 / 64</span><span>Last pays €${C.entryFee * 2} · 2nd free</span></div></div>
+     <h2>Fill in <small>${up.filter(m => !m.picks[K.ME]).length} empty boxes</small></h2>
+     ${up.map(fillIn).join('')}
+   </section>
+   <section class="poster"><h2>Table <small>tally = exact scores</small></h2>${table()}</section>
+   <section class="poster"><h2>The race</h2><div class="chart" style="padding:0 10px 10px">${chart()}</div>
+     <div class="facts"><div><span>Hot streak 🔥</span><b>${stats.streak.who} · ${stats.streak.len}</b></div><div><span>Ice cold 💀</span><b>${stats.drought.who} · ${stats.drought.len} blanks</b></div><div><span>Lucker 🍀</span><b>${stats.lucker}</b></div><div><span>Chaos 🌪️</span><b>${stats.chaotic}</b></div></div></section>
+  </div><div class="stack">
+   <section class="poster only-wide"><h2>The wallchart <small>everyone writes in their own ink</small></h2>
+     <div class="legend"><span><span class="hand mark" style="color:#1b9e4b">3:1<span class="t">✓</span></span> winner</span><span><span class="hand mark exact" style="color:#1b9e4b">4:1<span class="t">✓</span></span> exact</span><span><span class="hand mark" style="color:#1b9e4b">2:3<span class="t">★</span></span> only one right</span><span><span class="hand mark miss" style="color:#d7263d">2:1</span> nothing</span><span>🔒 hidden till kick-off</span></div>
+     ${wall()}</section>
+   <section class="poster"><h2>Played <small>newest first</small></h2>${done.map(played).join('')}</section>
+  </div></div>`;
+}
+
+function listPage() {
+  const live = championships.find(c => c.status === 'live'), up = championships.find(c => c.status === 'upcoming');
+  const n = matches.find(m => !m.result);
+  app.innerHTML = `<div class="lhead"><h1>Championships</h1><div class="chips" role="group" aria-label="Sport"><button aria-pressed="true">All</button><button aria-pressed="false">🏒</button><button aria-pressed="false">⚽</button></div></div>
+  <div class="ldet"><div>
+   <a class="poster livep" href="?p=details"><div class="title"><span class="stamp">On now</span><h1>IIHF World<br>Championship 2026</h1><div class="sub"><span>Match ${live.progress[0]} / ${live.progress[1]}</span><span>You're <b>${me.rank}.</b></span><span>${leader.name} leads</span></div></div>
+     <div class="next"><span><img class="flag" src="${flag(n.home)}" alt=""> ${n.home} – ${n.away} <img class="flag" src="${flag(n.away)}" alt=""> · ${fmt.time(n.kick)}</span><span class="btn alt">Fill in →</span></div></a>
+   <div class="poster" style="margin-bottom:14px"><div class="next" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="font-size:18px;text-transform:uppercase;font-stretch:80%">⚽ ${up.name} ${up.year}</b><br><span style="font-size:13px">Starts ${up.starts} · ${up.players} in · pick your champion before kick-off</span></span><a class="btn" href="#">Join</a></div></div>
+   <section class="poster"><h2>Old wallcharts</h2>${championships.filter(c => c.status === 'ended').map(c => `<a class="past" href="#"><span class="yr">${c.year}</span><span><span class="nm">${c.sport === 'hockey' ? '🏒' : '⚽'} ${c.name}${c.test ? ' <small>(test)</small>' : ''}</span><br><span class="w" style="color:${ink[c.standings[0]] || 'inherit'}">🥇 ${c.standings[0]}</span>${c.standings[1] ? ` <span class="w" style="color:${ink[c.standings[1]]};font-size:16px">· ${c.standings[1]}</span>` : ''}</span><span class="you">you<b>${c.myRank}.</b></span></a>`).join('')}</section>
+  </div><section class="poster"><h2>All-time board</h2><div class="board">
+   <div><div class="k">Titles</div>${allTime.titles.map(([n, t]) => `<div class="v" style="color:${ink[n]}">${n} ${'🏆'.repeat(t)}</div>`).join('')}</div>
+   <div><div class="k">Most common result</div>${allTime.results.map(([s, c]) => `<div class="v">${s} <small style="font-size:13px">${c}×</small></div>`).join('')}</div>
+   <div><div class="k">Favourite pick</div>${allTime.picks.map(([s, w, c]) => `<div class="v" style="color:${ink[w]}">${s} <small style="font-size:13px">${w}</small></div>`).join('')}</div>
+   <div><div class="k">Lucky scores 🎯</div>${allTime.luckers.map(([s, c]) => `<div class="v">${s} <small style="font-size:13px">${c}×</small></div>`).join('')}</div>
+  </div></section></div>`;
+}
+
+if (page === 'list') listPage(); else detailsPage();
+app.addEventListener('input', e => {
+  const box = e.target.closest('.cells'); if (!box) return;
+  e.target.value = e.target.value.replace(/\D/g, '');
+  const [h, a] = box.querySelectorAll('input');
+  if (e.target === h && h.value) a.focus();
+  box.closest('.body').querySelector('.ok').textContent = h.value && a.value ? (h.value === a.value ? 'no ties in hockey, genius' : 'saved ✓') : '';
+});
+</script>
+</body>
+</html>

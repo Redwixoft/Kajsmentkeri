@@ -1,0 +1,184 @@
+html,
+body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+::selection {
+    background-color: rgba(27, 110, 194, 0.25);
+}
+
+h1:focus {
+    outline: none;
+}
+
+a,
+.btn-link {
+    color: #0071c1;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #1b6ec2;
+    border-color: #1861ac;
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+.navbar .nav-link[aria-current="page"] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+}
+
+/* Numbers in tables line up column by column */
+.table {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A button that looks like the content it wraps (clickable titles, match names) */
+.btn-plain {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.btn-plain:focus-visible {
+    outline: 2px solid #258cfb;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+}
+
+.prediction-cell {
+    min-width: 100px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.team-flag {
+    max-width: 24px;
+    width: auto;
+    object-fit: contain;
+}
+
+.header-logo {
+    height: 32px;
+    width: auto;
+}
+
+.bg-purple {
+    background-color: #6f42c1 !important;
+}
+
+.match-line-after > td,
+.match-line-after > th {
+    border-bottom: 3px solid #212529;
+}
+
+/* Per-row actions (high confidence, safe lock): revealed on hover with a mouse,
+   on keyboard focus, and always visible on touch screens. */
+.match-rocket-btn,
+.safe-lock-btn {
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+}
+
+tr:hover .match-rocket-btn,
+tr:hover .safe-lock-btn,
+tr:focus-within .match-rocket-btn,
+tr:focus-within .safe-lock-btn,
+.safe-lock-active {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .match-rocket-btn,
+    .safe-lock-btn {
+        opacity: 1;
+    }
+}
+
+/* Predictions grid: scrolls inside its own box so the page never scrolls sideways.
+   Header row and match column stay pinned while scrolling. */
+.predictions-scroll {
+    overflow: auto;
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    margin-bottom: 1rem;
+    border: 1px solid #dee2e6;
+}
+
+.predictions-scroll > .table {
+    margin-bottom: 0;
+    border-style: hidden;
+}
+
+.predictions-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.predictions-table tbody > tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: #fff;
+}
+
+.predictions-table thead th:first-child {
+    left: 0;
+    z-index: 3;
+}
+
+.predictions-table .match-name {
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .predictions-table .match-flag {
+        display: none;
+    }
+
+    .predictions-table .match-name {
+        display: inline-block;
+        max-width: 8.5rem;
+        white-space: normal;
+    }
+}
+
+/* Legend for prediction cell colours */
+.outcome-legend {
+    font-size: 0.8rem;
+}
+
+.outcome-swatch {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 0.15rem;
+    vertical-align: -0.1rem;
+    margin-right: 0.3rem;
+}
+
+.toast-stack {
+    z-index: 1090;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-rocket-btn,
+    .safe-lock-btn {
+        transition: none;
+    }
+}

@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T14:09:44.281Z",
+  "title": "Design System: Kajšmentkeri Tipovačka",
+  "extensions": {
+    "colorMeta": {
+      "studio-grey": {
+        "role": "neutral",
+        "displayName": "Studio Grey",
+        "canonical": "#eceef2",
+        "purpose": "Page floor behind every card.",
+        "tonalRamp": [
+          "oklch(15% 0.003 264.5)",
+          "oklch(26.4% 0.005 264.5)",
+          "oklch(37.9% 0.006 264.5)",
+          "oklch(49.3% 0.006 264.5)",
+          "oklch(60.7% 0.006 264.5)",
+          "oklch(72.1% 0.005 264.5)",
+          "oklch(83.6% 0.003 264.5)",
+          "oklch(95% 0.001 0)"
+        ]
+      },
+      "charcoal-plate": {
+        "role": "neutral",
+        "displayName": "Charcoal Plate",
+        "canonical": "#1b1e24",
+        "purpose": "Plate fill: shell, score bug, pundit plates, default buttons, table header.",
+        "tonalRamp": [
+          "oklch(15% 0.006 264.3)",
+          "oklch(26.4% 0.011 264.3)",
+          "oklch(37.9% 0.012 264.3)",
+          "oklch(49.3% 0.012 264.3)",
+          "oklch(60.7% 0.012 264.3)",
+          "oklch(72.1% 0.012 264.3)",
+          "oklch(83.6% 0.007 264.3)",
+          "oklch(95% 0.002 264.3)"
+        ]
+      },
+      "charcoal-plate-raised": {
+        "role": "neutral",
+        "displayName": "Charcoal Plate Raised",
+        "canonical": "#2a2f39",
+        "purpose": "Second plate tier: straps, rank tabs, button hover.",
+        "tonalRamp": [
+          "oklch(15% 0.01 264.2)",
+          "oklch(26.4% 0.017 264.2)",
+          "oklch(37.9% 0.019 264.2)",
+          "oklch(49.3% 0.019 264.2)",
+          "oklch(60.7% 0.019 264.2)",
+          "oklch(72.1% 0.018 264.2)",
+          "oklch(83.6% 0.011 264.2)",
+          "oklch(95% 0.003 264.2)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1b1e24",
+        "purpose": "Body text on white; same value as Charcoal Plate.",
+        "tonalRamp": [
+          "oklch(15% 0.006 264.3)",
+          "oklch(26.4% 0.011 264.3)",
+          "oklch(37.9% 0.012 264.3)",
+          "oklch(49.3% 0.012 264.3)",
+          "oklch(60.7% 0.012 264.3)",
+          "oklch(72.1% 0.012 264.3)",
+          "oklch(83.6% 0.007 264.3)",
+          "oklch(95% 0.002 264.3)"
+        ]
+      },
+      "on-plate": {
+        "role": "neutral",
+        "displayName": "On Plate",
+        "canonical": "#ffffff",
+        "purpose": "White type on plates; card and box fill.",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26.4% 0 0)",
+          "oklch(37.9% 0 0)",
+          "oklch(49.3% 0 0)",
+          "oklch(60.7% 0 0)",
+          "oklch(72.1% 0 0)",
+          "oklch(83.6% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "#626a78",
+        "purpose": "Secondary text on white.",
+        "tonalRamp": [
+          "oklch(15% 0.012 261.7)",
+          "oklch(26.4% 0.021 261.7)",
+          "oklch(37.9% 0.024 261.7)",
+          "oklch(49.3% 0.024 261.7)",
+          "oklch(60.7% 0.024 261.7)",
+          "oklch(72.1% 0.022 261.7)",
+          "oklch(83.6% 0.013 261.7)",
+          "oklch(95% 0.004 261.7)"
+        ]
+      },
+      "dim-on-plate": {
+        "role": "neutral",
+        "displayName": "Dim On Plate",
+        "canonical": "#c9ced8",
+        "purpose": "Secondary text and inactive nav on charcoal.",
+        "tonalRamp": [
+          "oklch(15% 0.007 264.5)",
+          "oklch(26.4% 0.013 264.5)",
+          "oklch(37.9% 0.015 264.5)",
+          "oklch(49.3% 0.015 264.5)",
+          "oklch(60.7% 0.015 264.5)",
+          "oklch(72.1% 0.014 264.5)",
+          "oklch(83.6% 0.008 264.5)",
+          "oklch(95% 0.002 264.5)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#d3d7de",
+        "purpose": "Row dividers and inset outlines.",
+        "tonalRamp": [
+          "oklch(15% 0.005 261.8)",
+          "oklch(26.4% 0.009 261.8)",
+          "oklch(37.9% 0.011 261.8)",
+          "oklch(49.3% 0.011 261.8)",
+          "oklch(60.7% 0.011 261.8)",
+          "oklch(72.1% 0.01 261.8)",
+          "oklch(83.6% 0.006 261.8)",
+          "oklch(95% 0.002 0)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "#f3f4f6",
+        "purpose": "Wells: score inputs, position cells, pills, result column.",
+        "tonalRamp": [
+          "oklch(15% 0.001 0)",
+          "oklch(26.4% 0.003 264.5)",
+          "oklch(37.9% 0.003 264.5)",
+          "oklch(49.3% 0.003 264.5)",
+          "oklch(60.7% 0.003 264.5)",
+          "oklch(72.1% 0.003 264.5)",
+          "oklch(83.6% 0.002 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "rail-grey": {
+        "role": "neutral",
+        "displayName": "Rail Grey",
+        "canonical": "#b8bec9",
+        "purpose": "Still-thinking plate outline and thin scrollbars.",
+        "tonalRamp": [
+          "oklch(15% 0.008 262.7)",
+          "oklch(26.4% 0.015 262.7)",
+          "oklch(37.9% 0.017 262.7)",
+          "oklch(49.3% 0.017 262.7)",
+          "oklch(60.7% 0.017 262.7)",
+          "oklch(72.1% 0.016 262.7)",
+          "oklch(83.6% 0.009 262.7)",
+          "oklch(95% 0.003 262.7)"
+        ]
+      },
+      "broadcast-red": {
+        "role": "primary",
+        "displayName": "Broadcast Red",
+        "canonical": "#e4002b",
+        "purpose": "Live, you, urgency.",
+        "tonalRamp": [
+          "oklch(15% 0.117 23.9)",
+          "oklch(26.4% 0.206 23.9)",
+          "oklch(37.9% 0.234 23.9)",
+          "oklch(49.3% 0.234 23.9)",
+          "oklch(60.7% 0.234 23.9)",
+          "oklch(72.1% 0.218 23.9)",
+          "oklch(83.6% 0.128 23.9)",
+          "oklch(95% 0.039 23.9)"
+        ]
+      },
+      "broadcast-red-deep": {
+        "role": "primary",
+        "displayName": "Broadcast Red Deep",
+        "canonical": "#b70023",
+        "purpose": "Red hover; your plate rank tab.",
+        "tonalRamp": [
+          "oklch(15% 0.099 23.2)",
+          "oklch(26.4% 0.175 23.2)",
+          "oklch(37.9% 0.199 23.2)",
+          "oklch(49.3% 0.199 23.2)",
+          "oklch(60.7% 0.199 23.2)",
+          "oklch(72.1% 0.184 23.2)",
+          "oklch(83.6% 0.109 23.2)",
+          "oklch(95% 0.033 23.2)"
+        ]
+      },
+      "leader-gold": {
+        "role": "secondary",
+        "displayName": "Leader Gold",
+        "canonical": "#ffc400",
+        "purpose": "Leader, high confidence, draws, honour tags.",
+        "tonalRamp": [
+          "oklch(15% 0.087 86.6)",
+          "oklch(26.4% 0.153 86.6)",
+          "oklch(37.9% 0.174 86.6)",
+          "oklch(49.3% 0.174 86.6)",
+          "oklch(60.7% 0.174 86.6)",
+          "oklch(72.1% 0.161 86.6)",
+          "oklch(83.6% 0.095 86.6)",
+          "oklch(95% 0.029 86.6)"
+        ]
+      },
+      "away-blue": {
+        "role": "tertiary",
+        "displayName": "Away Blue",
+        "canonical": "#2364ff",
+        "purpose": "Away side; keyboard focus outline.",
+        "tonalRamp": [
+          "oklch(15% 0.12 263.4)",
+          "oklch(26.4% 0.211 263.4)",
+          "oklch(37.9% 0.239 263.4)",
+          "oklch(49.3% 0.239 263.4)",
+          "oklch(60.7% 0.239 263.4)",
+          "oklch(72.1% 0.222 263.4)",
+          "oklch(83.6% 0.131 263.4)",
+          "oklch(95% 0.04 263.4)"
+        ]
+      },
+      "home-grey": {
+        "role": "tertiary",
+        "displayName": "Home Grey",
+        "canonical": "#6b7280",
+        "purpose": "Home side counterpart to Away Blue (literal in CSS, not a custom property).",
+        "tonalRamp": [
+          "oklch(15% 0.012 264.4)",
+          "oklch(26.4% 0.021 264.4)",
+          "oklch(37.9% 0.023 264.4)",
+          "oklch(49.3% 0.023 264.4)",
+          "oklch(60.7% 0.023 264.4)",
+          "oklch(72.1% 0.022 264.4)",
+          "oklch(83.6% 0.013 264.4)",
+          "oklch(95% 0.004 264.4)"
+        ]
+      },
+      "pitch-green": {
+        "role": "tertiary",
+        "displayName": "Pitch Green",
+        "canonical": "#12a150",
+        "purpose": "Positive tips and saved state.",
+        "tonalRamp": [
+          "oklch(15% 0.081 151)",
+          "oklch(26.4% 0.143 151)",
+          "oklch(37.9% 0.163 151)",
+          "oklch(49.3% 0.163 151)",
+          "oklch(60.7% 0.163 151)",
+          "oklch(72.1% 0.151 151)",
+          "oklch(83.6% 0.089 151)",
+          "oklch(95% 0.027 151)"
+        ]
+      },
+      "link-blue": {
+        "role": "neutral",
+        "displayName": "Link Blue",
+        "canonical": "#0b4fd6",
+        "purpose": "Inline text links on white.",
+        "tonalRamp": [
+          "oklch(15% 0.108 262.3)",
+          "oklch(26.4% 0.19 262.3)",
+          "oklch(37.9% 0.216 262.3)",
+          "oklch(49.3% 0.216 262.3)",
+          "oklch(60.7% 0.216 262.3)",
+          "oklch(72.1% 0.201 262.3)",
+          "oklch(83.6% 0.118 262.3)",
+          "oklch(95% 0.036 262.3)"
+        ]
+      },
+      "you-tint": {
+        "role": "neutral",
+        "displayName": "You Tint",
+        "canonical": "#fff1f3",
+        "purpose": "Your standings row.",
+        "tonalRamp": [
+          "oklch(15% 0.008 7.5)",
+          "oklch(26.4% 0.013 7.5)",
+          "oklch(37.9% 0.015 7.5)",
+          "oklch(49.3% 0.015 7.5)",
+          "oklch(60.7% 0.015 7.5)",
+          "oklch(72.1% 0.014 7.5)",
+          "oklch(83.6% 0.008 7.5)",
+          "oklch(95% 0.003 7.5)"
+        ]
+      },
+      "tint-winner": {
+        "role": "neutral",
+        "displayName": "Winner Tint",
+        "canonical": "#e2f5ea",
+        "purpose": "Outcome: correct winner (with check glyph).",
+        "tonalRamp": [
+          "oklch(15% 0.012 160.6)",
+          "oklch(26.4% 0.022 160.6)",
+          "oklch(37.9% 0.025 160.6)",
+          "oklch(49.3% 0.025 160.6)",
+          "oklch(60.7% 0.025 160.6)",
+          "oklch(72.1% 0.023 160.6)",
+          "oklch(83.6% 0.014 160.6)",
+          "oklch(95% 0.004 160.6)"
+        ]
+      },
+      "tint-exact": {
+        "role": "neutral",
+        "displayName": "Exact Tint",
+        "canonical": "#dde7ff",
+        "purpose": "Outcome: exact score (with bullseye glyph).",
+        "tonalRamp": [
+          "oklch(15% 0.017 267.6)",
+          "oklch(26.4% 0.03 267.6)",
+          "oklch(37.9% 0.034 267.6)",
+          "oklch(49.3% 0.034 267.6)",
+          "oklch(60.7% 0.034 267.6)",
+          "oklch(72.1% 0.032 267.6)",
+          "oklch(83.6% 0.019 267.6)",
+          "oklch(95% 0.006 267.6)"
+        ]
+      },
+      "tint-only": {
+        "role": "neutral",
+        "displayName": "Only One Right Tint",
+        "canonical": "#efe4ff",
+        "purpose": "Outcome: only correct winner (with star glyph).",
+        "tonalRamp": [
+          "oklch(15% 0.019 304.1)",
+          "oklch(26.4% 0.033 304.1)",
+          "oklch(37.9% 0.038 304.1)",
+          "oklch(49.3% 0.038 304.1)",
+          "oklch(60.7% 0.038 304.1)",
+          "oklch(72.1% 0.035 304.1)",
+          "oklch(83.6% 0.021 304.1)",
+          "oklch(95% 0.006 304.1)"
+        ]
+      },
+      "tint-only-exact": {
+        "role": "neutral",
+        "displayName": "Only + Exact Tint",
+        "canonical": "#fff3c4",
+        "purpose": "Outcome: only one and exact (with star glyph); score input focus and saving fill.",
+        "tonalRamp": [
+          "oklch(15% 0.031 95.4)",
+          "oklch(26.4% 0.055 95.4)",
+          "oklch(37.9% 0.062 95.4)",
+          "oklch(49.3% 0.062 95.4)",
+          "oklch(60.7% 0.062 95.4)",
+          "oklch(72.1% 0.057 95.4)",
+          "oklch(83.6% 0.034 95.4)",
+          "oklch(95% 0.01 95.4)"
+        ]
+      },
+      "tint-miss": {
+        "role": "neutral",
+        "displayName": "No Points Tint",
+        "canonical": "#fde4e8",
+        "purpose": "Outcome: no points (with x glyph).",
+        "tonalRamp": [
+          "oklch(15% 0.014 6.7)",
+          "oklch(26.4% 0.025 6.7)",
+          "oklch(37.9% 0.028 6.7)",
+          "oklch(49.3% 0.028 6.7)",
+          "oklch(60.7% 0.028 6.7)",
+          "oklch(72.1% 0.026 6.7)",
+          "oklch(83.6% 0.015 6.7)",
+          "oklch(95% 0.005 6.7)"
+        ]
+      },
+      "miss-ink": {
+        "role": "neutral",
+        "displayName": "Miss Ink",
+        "canonical": "#8c1226",
+        "purpose": "Text on the No Points tint.",
+        "tonalRamp": [
+          "oklch(15% 0.077 19.9)",
+          "oklch(26.4% 0.136 19.9)",
+          "oklch(37.9% 0.154 19.9)",
+          "oklch(49.3% 0.154 19.9)",
+          "oklch(60.7% 0.154 19.9)",
+          "oklch(72.1% 0.143 19.9)",
+          "oklch(83.6% 0.084 19.9)",
+          "oklch(95% 0.026 19.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Championship title on the hero plate only (30px; display-wide 42px from 1000px)."
+      },
+      "display-wide": {
+        "displayName": "Display (wide)",
+        "purpose": "Hero title at 1000px and wider."
+      },
+      "scoreline": {
+        "displayName": "Scoreline",
+        "purpose": "Score inputs, results and picks on pundit plates (34 to 36px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Team names in the score bug; standings points."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings with a red bar; modal titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and forms; tabular numerals."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Strap, ticker, counts, row subtitles."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, nav tabs, view switch, filters; uppercase, font-stretch 85%."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Status tags, rank tabs, spread tokens; uppercase."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "0 1px 0 rgba(27,30,36,.08), 0 12px 24px -20px rgba(27,30,36,.5)",
+        "purpose": "Match cards only."
+      },
+      {
+        "name": "gold-ring",
+        "value": "0 0 0 2px #ffc400",
+        "purpose": "High-confidence match card, a spread token that hit, plate join flash."
+      },
+      {
+        "name": "inset-outline",
+        "value": "inset 0 0 0 1.5px #d3d7de",
+        "purpose": "Ghost buttons, view switch, hidden plates; ink on ghost hover."
+      },
+      {
+        "name": "me-ring",
+        "value": "inset 0 0 0 2px #1b1e24",
+        "purpose": "Your full-time chip."
+      }
+    ],
+    "motion": [
+      {
+        "name": "plate-join",
+        "value": "kp-join .45s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Your plate or spread token lifts 6px and scales 1.06 with a gold ring, then settles, when a pick saves. Disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "state-change",
+        "value": "none",
+        "purpose": "Hover and pressed states swap colour instantly; the build defines no transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "520px",
+        "purpose": "Spread line shrinks tokens and axis height."
+      },
+      {
+        "name": "phone",
+        "value": "560px",
+        "purpose": "Team names swap to three-letter codes; heading meta wraps."
+      },
+      {
+        "name": "shell",
+        "value": "640px",
+        "purpose": "Nav drops to its own scrollable row of 44px tabs; list rows stack."
+      },
+      {
+        "name": "desktop",
+        "value": "1000px",
+        "purpose": "Two-column page with sticky 360px side column; hero title 42px; plates 100px."
+      },
+      {
+        "name": "container",
+        "value": "1240px",
+        "purpose": "Maximum content width."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Plate Button",
+      "kind": "button",
+      "refersTo": "button-plate",
+      "description": "Default action: charcoal plate with condensed uppercase label.",
+      "html": "<button class=\"ds-btn-plate\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2\"/></svg> Add match</button>",
+      "css": ".ds-btn-plate{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:3px;padding:9px 14px;min-height:40px;font-family:'Saira','Segoe UI',sans-serif;font-weight:800;font-stretch:85%;text-transform:uppercase;letter-spacing:.04em;font-size:13px;cursor:pointer;background:#1b1e24;color:#fff;} .ds-btn-plate:hover{background:#2a2f39;} .ds-btn-plate:focus-visible{outline:2px solid #2364ff;outline-offset:2px;} .ds-btn-plate:disabled{opacity:.5;cursor:not-allowed;}"
+    },
+    {
+      "name": "Red Button",
+      "kind": "button",
+      "refersTo": "button-red",
+      "description": "Primary call to action (Join, End championship).",
+      "html": "<button class=\"ds-btn-red\">Join the championship</button>",
+      "css": ".ds-btn-red{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:3px;padding:9px 14px;min-height:40px;font-family:'Saira','Segoe UI',sans-serif;font-weight:800;font-stretch:85%;text-transform:uppercase;letter-spacing:.04em;font-size:13px;cursor:pointer;background:#e4002b;color:#fff;} .ds-btn-red:hover{background:#b70023;} .ds-btn-red:focus-visible{outline:2px solid #2364ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action: white with an inset line outline.",
+      "html": "<button class=\"ds-btn-ghost\">Edit championship</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:3px;padding:9px 14px;min-height:40px;font-family:'Saira','Segoe UI',sans-serif;font-weight:800;font-stretch:85%;text-transform:uppercase;letter-spacing:.04em;font-size:13px;cursor:pointer;background:#fff;color:#1b1e24;box-shadow:inset 0 0 0 1.5px #d3d7de;} .ds-btn-ghost:hover{box-shadow:inset 0 0 0 1.5px #1b1e24;} .ds-btn-ghost:focus-visible{outline:2px solid #2364ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Shell Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Charcoal shell, condensed uppercase tabs, red active tab, 4px red rule beneath.",
+      "html": "<nav class=\"ds-shell\"><span class=\"ds-brand\">Kajšmentkeri Tipovačka</span><a href=\"#\" aria-current=\"page\">Championships</a><a href=\"#\">Users</a><a href=\"#\">Profile</a></nav>",
+      "css": ".ds-shell{display:flex;align-items:stretch;min-height:52px;padding:0 12px;background:#1b1e24;border-bottom:4px solid #e4002b;font-family:'Saira','Segoe UI',sans-serif;} .ds-brand{display:flex;align-items:center;margin-right:auto;color:#fff;font-weight:800;font-stretch:80%;text-transform:uppercase;letter-spacing:.03em;font-size:14px;} .ds-shell a{display:flex;align-items:center;padding:0 12px;color:#c9ced8;text-decoration:none;font-weight:700;font-stretch:85%;text-transform:uppercase;font-size:13px;letter-spacing:.04em;} .ds-shell a:hover{color:#fff;} .ds-shell a[aria-current=\"page\"]{background:#e4002b;color:#fff;} .ds-shell a:focus-visible{outline:2px solid #2364ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Score Bug",
+      "kind": "custom",
+      "refersTo": "score-bug",
+      "description": "Match header: home left, away right, slanted white centre with two red-underlined score boxes; strap beneath.",
+      "html": "<div class=\"ds-bug\"><span class=\"ds-tm\">Slovakia</span><span class=\"ds-mid\"><input class=\"ds-score\" aria-label=\"Home score\" value=\"3\"><b>:</b><input class=\"ds-score\" aria-label=\"Away score\" value=\"1\"></span><span class=\"ds-tm ds-a\">Finland</span></div><div class=\"ds-strap\"><span>Tue 19.5. · 20:20</span><span class=\"ds-live\">Closes in 40 min</span></div>",
+      "css": ".ds-bug{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);background:#1b1e24;color:#fff;border-radius:6px 6px 0 0;overflow:hidden;} .ds-tm{display:flex;align-items:center;padding:10px 12px;font-family:'Teko','Arial Narrow',sans-serif;font-size:26px;font-weight:600;text-transform:uppercase;line-height:1;} .ds-a{justify-content:flex-end;} .ds-mid{display:flex;align-items:center;gap:4px;padding:6px 12px;min-width:120px;justify-content:center;background:#fff;color:#1b1e24;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);font-family:'Teko',sans-serif;font-size:30px;} .ds-score{width:42px;height:46px;border:0;border-bottom:3px solid #e4002b;border-radius:0;background:#f3f4f6;text-align:center;font-family:'Teko','Arial Narrow',sans-serif;font-weight:600;font-size:34px;line-height:1;padding:4px 0 0;color:#1b1e24;} .ds-score:focus{outline:none;background:#fff3c4;} .ds-strap{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#2a2f39;color:#e5e7eb;font-family:'Saira',sans-serif;font-size:12.5px;font-weight:600;} .ds-live{background:#e4002b;color:#fff;padding:1px 8px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:11px;}"
+    },
+    {
+      "name": "Pundit Plates",
+      "kind": "card",
+      "refersTo": "pundit-plate",
+      "description": "One plate per player: rank tab, pick in Teko, name, side stripe. Variants: you (red), visible (charcoal), hidden (locked white), still thinking (outline).",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-plate ds-you\"><span class=\"ds-rk\"><span>6.</span><span>YOU</span></span><span class=\"ds-sc\">2:1</span><span class=\"ds-nm\">Paľo</span><span class=\"ds-bk ds-h\"></span></div><div class=\"ds-plate\"><span class=\"ds-rk\"><span>1.</span><span>🚀</span></span><span class=\"ds-sc\">1:4</span><span class=\"ds-nm\">Ďuro</span><span class=\"ds-bk ds-aw\"></span></div><div class=\"ds-plate ds-hid\"><span class=\"ds-rk\"><span>8.</span><span></span></span><span class=\"ds-sc\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2\"/></svg></span><span class=\"ds-nm\">Miro</span><span class=\"ds-bk\"></span></div><div class=\"ds-plate ds-wait\"><span class=\"ds-rk\"><span>3.</span><span></span></span><span class=\"ds-sc\">…</span><span class=\"ds-nm\">Igor</span><span class=\"ds-bk\"></span></div></div>",
+      "css": ".ds-panel{display:flex;gap:6px;padding:4px 12px 12px;background:#fff;font-family:'Saira','Segoe UI',sans-serif;} .ds-plate{flex:none;width:92px;display:grid;grid-template-rows:auto 1fr auto auto;background:#1b1e24;color:#fff;border-radius:4px;overflow:hidden;} .ds-rk{display:flex;justify-content:space-between;padding:3px 7px;background:#2a2f39;color:#c9ced8;font-size:10.5px;font-weight:800;} .ds-sc{font-family:'Teko','Arial Narrow',sans-serif;font-weight:600;font-size:36px;line-height:1;text-align:center;padding:8px 0 0;} .ds-nm{font-size:12.5px;font-weight:700;text-align:center;padding:2px 4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .ds-bk{height:4px;} .ds-h{background:#6b7280;} .ds-aw{background:#2364ff;} .ds-you{background:#e4002b;} .ds-you .ds-rk{background:#b70023;color:#fff;} .ds-hid{background:#fff;color:#626a78;box-shadow:inset 0 0 0 1.5px #d3d7de;} .ds-hid .ds-rk{background:#f3f4f6;color:#626a78;} .ds-hid .ds-sc,.ds-wait .ds-sc{font-size:24px;padding-top:14px;} .ds-wait{background:transparent;color:#626a78;box-shadow:inset 0 0 0 1.5px #b8bec9;} .ds-wait .ds-rk{background:transparent;}"
+    },
+    {
+      "name": "Outcome Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Full-time picks: tint plus glyph plus points, never colour alone. Your chip carries an ink ring.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-win\">Rado <b>2:1</b><svg width=\"12\" height=\"12\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z\"/></svg> 2</span><span class=\"ds-chip ds-miss ds-me\">You <b>0:2</b><svg width=\"12\" height=\"12\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z\"/></svg> 0</span></div>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:4px;font-family:'Saira','Segoe UI',sans-serif;} .ds-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 7px;border-radius:3px;background:#f3f4f6;color:#1b1e24;} .ds-chip b{font-family:'Teko','Arial Narrow',sans-serif;font-weight:600;font-size:17px;line-height:1;padding-top:2px;} .ds-win{background:#e2f5ea;} .ds-miss{background:#fde4e8;color:#8c1226;} .ds-me{box-shadow:inset 0 0 0 2px #1b1e24;}"
+    },
+    {
+      "name": "Standings",
+      "kind": "card",
+      "refersTo": "standings-row",
+      "description": "Charcoal header with red rule; rows with Teko position and points; leader gold, your row red-tinted.",
+      "html": "<div class=\"ds-stand\"><div class=\"ds-hd\">Standings <small>after 15 matches</small></div><div class=\"ds-srow ds-r1\"><span class=\"ds-pos\">1</span><span class=\"ds-n\">Ďuro 👑</span><span class=\"ds-p\">34</span></div><div class=\"ds-srow ds-me\"><span class=\"ds-pos\">6</span><span class=\"ds-n\">Paľo (you)</span><span class=\"ds-p\">24</span></div></div>",
+      "css": ".ds-stand{background:#fff;border-radius:6px;overflow:hidden;font-family:'Saira','Segoe UI',sans-serif;color:#1b1e24;} .ds-hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1b1e24;color:#fff;font-family:'Teko','Arial Narrow',sans-serif;font-size:22px;font-weight:600;text-transform:uppercase;border-bottom:4px solid #e4002b;} .ds-hd small{font-family:'Saira',sans-serif;font-size:11px;color:#c9ced8;text-transform:none;} .ds-srow{display:grid;grid-template-columns:40px minmax(0,1fr) 50px;align-items:center;gap:8px;padding-right:12px;min-height:42px;border-bottom:1px solid #d3d7de;} .ds-pos{align-self:stretch;display:grid;place-items:center;background:#f3f4f6;font-family:'Teko',sans-serif;font-weight:600;font-size:22px;} .ds-n{font-weight:700;} .ds-p{font-family:'Teko',sans-serif;font-weight:600;font-size:26px;text-align:right;} .ds-r1 .ds-pos{background:#ffc400;} .ds-me{background:#fff1f3;} .ds-me .ds-pos{background:#e4002b;color:#fff;}"
+    },
+    {
+      "name": "View Switch",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Segmented control for Panel / Spread / Table; selected segment is a charcoal plate.",
+      "html": "<div class=\"ds-views\" role=\"group\" aria-label=\"Show matches as\"><button aria-pressed=\"true\">Panel</button><button aria-pressed=\"false\">Spread</button><button aria-pressed=\"false\">Table</button></div>",
+      "css": ".ds-views{display:inline-flex;background:#fff;border-radius:3px;box-shadow:inset 0 0 0 1.5px #d3d7de;padding:2px;} .ds-views button{border:0;background:none;padding:5px 12px;min-height:32px;font-family:'Saira',sans-serif;font-weight:800;font-stretch:85%;text-transform:uppercase;letter-spacing:.04em;font-size:12px;color:#626a78;border-radius:2px;cursor:pointer;} .ds-views button[aria-pressed=\"true\"]{background:#1b1e24;color:#fff;} .ds-views button:focus-visible{outline:2px solid #2364ff;outline-offset:2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Panel",
+    "overview": "Every match is a TV pre-match graphic and the friend group is the pundit panel, each member holding up their scoreline. The page reads like a sports broadcast lower third: charcoal plates with white condensed type sit on a cool studio-grey floor, a broadcast-red rule runs under the shell, and the numbers (scores, ranks, points) are set large in a tall condensed numeral face. The spreadsheet that used to be the whole page survives as the third view (Table), not the default.\n\nDensity is high but legible: plates are small (92 to 100px wide), padding is tight (a 12px gutter inside every card), and the information hierarchy comes from contrast between dark plates and white cards rather than from whitespace. Colour is semantic, never decorative: red means live, you, or urgent; gold means the top of the table and high confidence; blue is the away side; grey the home side. The build is laid over Bootstrap 5.1, which still supplies the grid container, collapses, popovers and modals; the world restyles the modal header into a plate and leaves Bootstrap's mechanics in place.\n\nThe world takes its cues from match-day broadcasts and not from betting apps: no odds, no neon, no gradients. The game's own emoji (rocket for high confidence, lock for Safe Lock, target for a one-goal miss, medals, crown, clown, poop, four-leaf clover) belong to the group's culture and appear as content inside plates and rows.",
+    "keyCharacteristics": [
+      "Charcoal plates with white type on a studio-grey ground; white cards carry context.",
+      "Teko for every numeral and headline plate, condensed Saira for text and labels.",
+      "Slanted broadcast edges on the title plate and the score bug, nowhere else.",
+      "One red rule under the shell and under every plate header.",
+      "Home side always on the left; outcome always encoded with colour plus a glyph."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning Rule",
+        "body": "Red is live, you, or urgent; gold is the leader or high confidence; blue is away. A signal colour never appears as decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour-Plus-Glyph Rule",
+        "body": "An outcome is never colour alone. Winner pairs with a check, Exact with a bullseye, Only One Right (and Only + Exact) with a star, No Points with an x, all from Bootstrap Icons, and the point count is printed beside it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Scoreboard Rule",
+        "body": "Every number a player compares (score, rank, points, year) is set in Teko 600. Teko is never used for sentences.",
+        "section": "typography"
+      },
+      {
+        "name": "The Caption Rule",
+        "body": "Uppercase belongs to Teko headings and to Saira labels at 800 weight with positive tracking; reading text stays in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Home-Left Rule",
+        "body": "The home side is always on the left and the away side on the right: in the score bug, the lean bar, the spread line axis (home wins grow leftward from the centre) and table match names.",
+        "section": "layout"
+      },
+      {
+        "name": "The Three Views Rule",
+        "body": "Panel, Spread and Table are three readings of the same matches, switched in place by a segmented control and remembered per browser. A new match surface provides all three or states which it omits.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ring Means State Rule",
+        "body": "A 2px ring is how the world says \"this one is special\" (high confidence, a hit, your chip); it is never used for decoration or hover.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Slant Rule",
+        "body": "Slants belong to the title plate and the score bug centre. Other containers stay rectangular so the two slanted shapes keep reading as broadcast graphics.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do set every compared number (score, rank, points) in Teko 600 with tabular alignment.",
+      "Do keep the home side on the left in every match rendering.",
+      "Do pair each outcome tint with its Bootstrap Icons glyph (check, bullseye, star, x) and the points.",
+      "Do use Bootstrap Icons for UI glyphs (actions, locks, carets, info) with `aria-hidden` when a label is present.",
+      "Do keep the game's emoji (🚀 🔐 🎯 medals 👑 🤡 💩 🍀) as content inside plates, rows and chips.",
+      "Do close plate headers (shell, standings, modals) with the 4px broadcast-red rule.",
+      "Do honour the visibility rule visually: hidden picks render as white locked plates, never as blanks."
+    ],
+    "donts": [
+      "Don't use red, gold or blue for anything other than their one meaning (live/you/urgent, leader/high confidence, away).",
+      "Don't encode an outcome or a side with colour alone.",
+      "Don't slant anything other than the title plate and the score bug centre.",
+      "Don't add shadows beyond the single card lift; mark state with a 2px ring instead.",
+      "Don't set sentences in Teko or in uppercase.",
+      "Don't extend the legacy Bootstrap-era rules left in site.css (prediction cells, match rocket buttons, predictions table); they predate this world."
+    ]
+  }
+}

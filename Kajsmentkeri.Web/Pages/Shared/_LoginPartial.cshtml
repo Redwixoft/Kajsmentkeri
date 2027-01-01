@@ -4,38 +4,33 @@
 @inject SignInManager<AppUser> SignInManager
 @inject UserManager<AppUser> UserManager
 
-<ul class="navbar-nav">
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    // a section is "current" for every page inside it (List and Details both light up Championships)
+    string? Current(string prefix, string area = "") =>
+        string.Equals(currentArea, area, StringComparison.OrdinalIgnoreCase) && currentPage.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+<ul class="kp-nav">
 @if (SignInManager.IsSignedIn(User))
 {
     var user = await UserManager.GetUserAsync(User);
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="" asp-page="/Championships/List">Championships</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="" asp-page="/Users/List">Users</a>
-    </li>
+    <li><a asp-area="" asp-page="/Championships/List" aria-current="@Current("/Championships/")">Championships</a></li>
+    <li><a asp-area="" asp-page="/Users/List" aria-current="@Current("/Users/")">Users</a></li>
     @if (user != null && user.IsAdmin)
     {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-page="/Admin/ImportChampionship">Import</a>
-        </li>
+        <li><a asp-area="" asp-page="/Admin/ImportChampionship" aria-current="@Current("/Admin/")">Import</a></li>
     }
-    <li class="nav-item">
-        <a id="manage" class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @UserManager.GetUserName(User)!</a>
-    </li>
-    <li class="nav-item">
-        <form id="logoutForm" class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
-            <button id="logout" type="submit" class="nav-link btn btn-link text-dark border-0">Logout</button>
+    <li><a id="manage" asp-area="Identity" asp-page="/Account/Manage/Index" aria-current="@Current("/Account/Manage", "Identity")" title="Your profile (@UserManager.GetUserName(User))">Profile</a></li>
+    <li class="kp-push">
+        <form id="logoutForm" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
+            <button id="logout" type="submit">Logout</button>
         </form>
     </li>
 }
 else
 {
-    <li class="nav-item">
-        <a class="nav-link text-dark" id="register" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" id="login" asp-area="Identity" asp-page="/Account/Login">Login</a>
-    </li>
+    <li><a id="register" asp-area="Identity" asp-page="/Account/Register" aria-current="@Current("/Account/Register", "Identity")">Register</a></li>
+    <li><a id="login" asp-area="Identity" asp-page="/Account/Login" aria-current="@Current("/Account/Login", "Identity")">Login</a></li>
 }
 </ul>

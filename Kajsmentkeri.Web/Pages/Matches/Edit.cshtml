@@ -10,7 +10,7 @@
         <div class="col-md-6 mb-4">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-primary text-white py-3">
-                    <h2 class="h4 mb-0">Edit Match Details</h2>
+                    <h1 class="h4 mb-0">Edit Match Details</h1>
                 </div>
                 <div class="card-body p-4">
                     <form method="post">
@@ -51,7 +51,7 @@
 
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-primary px-4">
-                                <i class="bi bi-check-lg me-1"></i> Save Details
+                                <i class="bi bi-check-lg me-1" aria-hidden="true"></i> Save Details
                             </button>
                             <a asp-page="/Championships/Edit" asp-route-id="@Model.ChampionshipId" class="btn btn-outline-secondary px-4">Cancel</a>
                         </div>
@@ -94,7 +94,7 @@
                             </div>
                         </div>
                         <button type="submit" class="btn btn-success w-100">
-                            <i class="bi bi-plus-circle me-1"></i> Add Prediction
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add Prediction
                         </button>
                     </form>
                 </div>
@@ -125,14 +125,14 @@
                                         <td>
                                             <form method="post" asp-page-handler="UpdatePrediction" id="form-@pred.UserId" class="d-flex align-items-center justify-content-center gap-2">
                                                 <input type="hidden" name="userId" value="@pred.UserId" />
-                                                <input type="number" name="homeScore" value="@pred.HomeScore" class="form-control form-control-sm text-center" style="width: 60px;" min="0" />
+                                                <input type="number" name="homeScore" value="@pred.HomeScore" aria-label="@pred.UserName – home goals" class="form-control form-control-sm text-center" style="width: 60px;" min="0" />
                                                 <span>:</span>
-                                                <input type="number" name="awayScore" value="@pred.AwayScore" class="form-control form-control-sm text-center" style="width: 60px;" min="0" />
+                                                <input type="number" name="awayScore" value="@pred.AwayScore" aria-label="@pred.UserName – away goals" class="form-control form-control-sm text-center" style="width: 60px;" min="0" />
                                             </form>
                                         </td>
                                         <td class="text-end pe-4">
                                             <button type="submit" form="form-@pred.UserId" class="btn btn-sm btn-outline-primary">
-                                                <i class="bi bi-save me-1"></i> Update
+                                                <i class="bi bi-save me-1" aria-hidden="true"></i> Update
                                             </button>
                                         </td>
                                     </tr>

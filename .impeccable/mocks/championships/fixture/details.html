@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture · Championship details (real CSS, demo data)</title>
+<link rel="stylesheet" href="bootstrap.min.css">
+<link rel="stylesheet" href="site.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Saira:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body class="kp">
+<!-- Mirrors the markup of Pages/Championships/Details.cshtml with synthetic data from ../data.js -->
+<header class="kp-shell"><nav class="kp-shell-in" aria-label="Main">
+  <a class="kp-brand" href="list.html"><img src="../logo.png" alt="" width="41" height="32"><span>Kajšmentkeri Tipovačka</span></a>
+  <ul class="kp-nav"><li><a href="list.html" aria-current="page">Championships</a></li><li><a href="#">Users</a></li><li><a href="#">Profile</a></li><li class="kp-push"><form><button type="button">Logout</button></form></li></ul>
+</nav></header>
+<div class="container" style="max-width:1240px"><main id="app"></main></div>
+<script src="../data.js"></script>
+<script>
+const { championship: C, players, matches, me, leader, fmt, score, canSee, deadline, minutesTo, stats } = K;
+const flag = t => `../flags/${t}.png`;
+const CODE = { Slovakia: 'SVK', Kazakhstan: 'KAZ', Canada: 'CAN', Austria: 'AUT', Finland: 'FIN', Latvia: 'LAT', Sweden: 'SWE', Denmark: 'DEN', Czechia: 'CZE', Norway: 'NOR', Switzerland: 'SUI', Germany: 'GER', 'United States': 'USA', France: 'FRA' };
+const KIND = s => !s ? '' : s.kind;
+const GL = { winner: 'bi-check-lg', exact: 'bi-bullseye', only: 'bi-star-fill', 'only-exact': 'bi-star-fill', miss: 'bi-x-lg' };
+const bucket = (h, a) => { const d = h - a; return d > 0 ? 4 - Math.min(d, 4) : d < 0 ? 4 + Math.min(-d, 4) : 4; };
+const badges = p => (p.prevChamp ? '👑' : '') + (p.prevLast ? '🤡' : '') + (p.hcUsed ? '🚀' : '');
+const side = (team, away) => `<span class="tm ${away ? 'a' : ''}">${away ? '' : `<img src="${flag(team)}" class="kp-flag" alt="">`}<span class="full">${team}</span><span class="code">${CODE[team]}</span>${away ? `<img src="${flag(team)}" class="kp-flag" alt="">` : ''}</span>`;
+const strapInfo = m => `<span>${fmt.day(m.kick)} ${fmt.date(m.kick)} · ${fmt.time(m.kick)}</span>`;
+function spread(m, entries) {
+  const cols = Array.from({ length: 9 }, () => []); entries.forEach(e => cols[bucket(e.h, e.a)].push(e));
+  const res = m.result ? `<span class="resmark" style="left:${((bucket(m.result[0], m.result[1]) + .5) / 9 * 100).toFixed(1)}%"></span>` : '';
+  return `<div class="kp-spread kp-spread-v"><div class="kp-axis" data-axis="${m.id}">${cols.map((c, i) => `<div class="${i === 4 ? 'mid' : 'b'}" data-b="${i}">${c.map(e => `<span class="kp-tok ${e.h > e.a ? '' : e.h < e.a ? 'a' : 'd'} ${e.css || ''}">${e.label} ${e.h}:${e.a}</span>`).join('')}</div>`).join('')}${res}</div>
+   <div class="kp-scale"><span>4+</span><span>3</span><span>2</span><span>1</span><span></span><span>1</span><span>2</span><span>3</span><span>4+</span></div>
+   <div class="kp-ends"><span class="l"><i class="bi bi-caret-left-fill"></i> ${m.home} wins by</span><span class="r">${m.away} wins by <i class="bi bi-caret-right-fill"></i></span></div></div>`;
+}
+const others = players.filter(p => !p.me);
+const pickForm = (m, mine, cls) => `<form class="ajax-prediction-form ${cls}" data-match="${m.id}"><input type="hidden" name="PredictionInput" value="${mine ? fmt.pick(mine) : ''}"><input class="score" data-part="h" inputmode="numeric" maxlength="2" value="${mine ? mine[0] : ''}" aria-label="Your pick: ${m.home} goals"><span class="colon">:</span><input class="score" data-part="a" inputmode="numeric" maxlength="2" value="${mine ? mine[1] : ''}" aria-label="Your pick: ${m.away} goals"></form>`;
+const matchName = m => `<img src="${flag(m.home)}" class="kp-flag sm" alt=""> <span class="kp-full">${m.home} – ${m.away}</span><span class="kp-code">${CODE[m.home]}–${CODE[m.away]}</span> <img src="${flag(m.away)}" class="kp-flag sm" alt="">`;
+function upcomingCard(m) {
+  const mine = m.picks[K.ME], left = minutesTo(deadline(m, me));
+  const vis = others.filter(p => m.picks[p.name] && canSee(m, me, p.name)), hid = others.filter(p => m.picks[p.name] && !canSee(m, me, p.name)), wait = others.filter(p => !m.picks[p.name]);
+  const homeN = vis.filter(p => m.picks[p.name][0] > m.picks[p.name][1]).length, awayN = vis.length - homeN;
+  const lonely = vis.length ? (homeN === 0 ? m.home : awayN === 0 ? m.away : null) : null;
+  const sp = vis.map(p => ({ label: p.name.slice(0, 2), h: m.picks[p.name][0], a: m.picks[p.name][1] })); if (mine) sp.push({ label: 'You', h: mine[0], a: mine[1], css: 'you' });
+  const bk = pk => !pk ? '' : pk[0] > pk[1] ? 'h' : pk[0] < pk[1] ? 'a' : 'd';
+  return `<article class="kp-card" data-match="${m.id}"><div class="kp-bug">${side(m.home)}<span class="mid">${guest ? '<span class="lock">Join to<br>pick</span>' : pickForm(m, mine, '')}</span>${side(m.away, true)}</div>
+   <div class="kp-strap">${strapInfo(m)}${guest ? '' : !mine && left < 120 ? `<span class="live" data-saved>Closes in ${left} min</span>` : `<span class="sv" data-saved>${mine ? 'Saved ✓' : 'closes in ' + fmt.until(left)}</span>`}${mine ? `<span class="acts"><button type="button" class="high-confidence-toggle"><span aria-hidden="true">🚀</span> ×2</button></span>` : ''}</div>
+   <div class="kp-panel-v"><div class="kp-panel-h">The panel <small>${vis.length} visible · ${hid.length} hidden till face-off · ${wait.length} still thinking</small></div>
+    <div class="kp-panel" role="list">${guest ? '' : `<div class="kp-plate you"><span class="rk"><span>${me.rank}.</span><span>YOU</span></span><span class="sc" data-my-plate="${m.id}">${mine ? fmt.pick(mine) : '–:–'}</span><span class="nm">${me.name}</span><span class="bk ${bk(mine)}" data-my-side="${m.id}"></span></div>`}
+     ${vis.map(p => `<div class="kp-plate"><span class="rk"><span>${p.rank}.</span><span>${badges(p)}</span></span><span class="sc">${fmt.pick(m.picks[p.name])}</span><span class="nm">${p.name}</span><span class="bk ${bk(m.picks[p.name])}"></span></div>`).join('')}
+     ${hid.map(p => `<div class="kp-plate hid"><span class="rk"><span>${p.rank}.</span><span></span></span><span class="sc"><i class="bi bi-lock-fill"></i></span><span class="nm">${p.name}</span><span class="bk"></span></div>`).join('')}
+     ${wait.map(p => `<div class="kp-plate wait"><span class="rk"><span>${p.rank}.</span><span></span></span><span class="sc">…</span><span class="nm">${p.name}</span><span class="bk"></span></div>`).join('')}</div>
+    ${vis.length ? `<div class="kp-lean"><span>${CODE[m.home]} ${homeN}</span><span class="track"><i style="flex:${homeN};background:#6b7280"></i><i style="flex:${awayN};background:var(--kp-blue)"></i></span><span>${awayN} ${CODE[m.away]}</span></div>` : ''}</div>
+   ${spread(m, sp)}${lonely ? `<div class="kp-say"><span class="tip">Nobody you can see backs ${lonely}.</span> Right alone = +2 bonus.</div>` : ''}</article>`;
+}
+function ftCard(m) {
+  const s = score(m, K.ME), got = players.filter(p => score(m, p.name)?.gotWinner).length;
+  const entries = players.filter(p => m.picks[p.name]).map(p => { const t = score(m, p.name); return { label: p.me ? 'You' : p.name.slice(0, 2), h: m.picks[p.name][0], a: m.picks[p.name][1], css: (p.me ? 'you ' : '') + (t.kind === 'miss' ? 'miss' : t.exact ? 'hit' : '') }; });
+  return `<article class="kp-card"><div class="kp-bug">${side(m.home)}<span class="mid"><span class="res">${m.result.join(':')}</span></span>${side(m.away, true)}</div>
+   <div class="kp-strap">${strapInfo(m)}<span>${got}/${players.length} got the winner</span>${s ? `<span class="ok">You +${s.pts}</span>` : ''}<span class="acts"><button type="button">History</button><button type="button" aria-label="Edit result"><i class="bi bi-pencil"></i></button></span></div>
+   <div class="kp-panel-v kp-chips">${players.filter(p => m.picks[p.name]).map(p => { const t = score(m, p.name); return `<span class="kp-chip o-${t.kind} ${p.me ? 'me' : ''}">${p.me ? 'You' : p.name}${m.hc[p.name] ? '🚀' : ''} <b>${fmt.pick(m.picks[p.name])}</b><i class="bi ${GL[t.kind]}" aria-hidden="true"></i> ${t.pts}</span>`; }).join('')}</div>
+   ${spread(m, entries)}</article>`;
+}
+function grid() {
+  return `<section class="kp-table-v"><h2 class="kp-h2">Every pick <small><i class="bi bi-lock-fill"></i> = hidden until kick-off · type in your own column</small></h2><div class="kp-legend"><span class="kp-chip o-winner">Winner</span><span class="kp-chip o-exact">Exact</span><span class="kp-chip o-only">Only one right</span><span class="kp-chip o-only-exact">Only + exact</span><span class="kp-chip o-miss">No points</span></div>
+  <div class="kp-grid-wrap" tabindex="0"><table class="kp-grid"><thead><tr><th scope="col">Match</th><th scope="col">Result</th>${players.map(p => `<th scope="col" class="${p.me ? 'me' : ''}">${p.name}</th>`).join('')}</tr></thead><tbody>
+  ${matches.map(m => `<tr><th scope="row">${m.result ? `<button type="button" class="kp-link">${matchName(m)}</button>` : matchName(m)}</th><td class="res">${m.result ? m.result.join(':') : fmt.date(m.kick) + ' ' + fmt.time(m.kick)}</td>${players.map(p => { const pk = m.picks[p.name], t = score(m, p.name); return `<td class="${t ? 'o-' + t.kind : ''} ${p.me ? 'me' : ''}">${p.me && !m.result && !guest ? pickForm(m, pk, 'kp-cellpick') : !pk ? '<span class="text-muted">–</span>' : canSee(m, me, p.name) ? fmt.pick(pk) : '<i class="bi bi-lock-fill text-muted"></i>'}</td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div></section>`;
+}
+// Extra states for review: a match after kick-off without a result (all picks visible, result entry), a 🚀 pick.
+function inPlayCard() {
+  const m = { ...matches[14], id: 'live', result: null, hc: { 'Rado': true } };
+  return `<h2 class="kp-h2">In play <small>waiting for a result</small></h2><article class="kp-card"><div class="kp-bug">${side(m.home)}<span class="mid"><form><input name="ResultInput" class="res-in" placeholder="3:2" aria-label="Result"><button type="button" class="kp-btn sm" aria-label="Save result"><i class="bi bi-check-lg"></i></button></form></span>${side(m.away, true)}</div>
+   <div class="kp-strap">${strapInfo(m)}<span class="live">In play</span><span class="acts"><button type="button">History</button></span></div>
+   <div class="kp-panel-v"><div class="kp-panel">${players.map(p => { const pk = m.picks[p.name]; return `<div class="kp-plate ${p.me && !guest ? 'you' : !pk ? 'wait' : ''}"><span class="rk"><span>${p.rank}.</span><span>${m.hc[p.name] ? '🚀' : ''}</span></span><span class="sc">${pk ? fmt.pick(pk) : '–'}</span><span class="nm">${p.me ? 'You' : p.name}</span><span class="bk"></span></div>`; }).join('')}</div></div>
+   ${spread(m, players.filter(p => m.picks[p.name]).map(p => ({ label: p.me ? 'You' : p.name.slice(0, 2), h: m.picks[p.name][0], a: m.picks[p.name][1], css: p.me ? 'you' : '' })))}</article>`;
+}
+const guest = new URLSearchParams(location.search).get('guest') === '1';
+const up = matches.filter(m => !m.result), done = matches.filter(m => m.result).reverse();
+document.getElementById('app').innerHTML = `
+<div class="kp-hero"><span class="kp-bar">🏒</span><div class="kp-ttl"><h1><button type="button">${C.name} ${C.year}</button></h1><div class="kp-sub"><span>15 of 64 matches played</span></div></div></div>
+<div class="kp-ticker"><span><b>${leader.name}</b> leads by ${leader.points - players[1].points}</span>${guest ? '' : `<span>You <b>${me.rank}.</b> (−${leader.points - me.points})</span>`}<span>Winner takes <b>€10</b> from everyone · last pays €20 · 2nd free</span><button type="button">Rules</button></div>
+${guest ? `<div class="mt-3"><button type="button" class="kp-btn red block" style="min-height:48px;font-size:15px"><span aria-hidden="true">🏆</span> Join the championship</button></div>` : `<div class="kp-toolbar"><a class="kp-btn sm" href="#"><i class="bi bi-plus-lg"></i> Add match</a><a class="kp-btn sm ghost" href="#"><i class="bi bi-pencil"></i> Edit championship</a></div>`}
+<div class="kp-viewbar"><span class="lbl">Show matches as</span><div class="kp-views"><button data-view="panel" aria-pressed="true">Panel</button><button data-view="spread" aria-pressed="false">Spread</button><button data-view="table" aria-pressed="false">Table</button></div></div>
+<div class="kp-det" id="kpMain" data-kp-view="panel">
+ <div class="call">${grid()}<div class="kp-cards-v"><h2 class="kp-h2">Make your call <small>${guest ? "" : up.filter(m => !m.picks[K.ME]).length + " missing · "}you see picks of players ranked above you</small></h2>${up.map(upcomingCard).join('')}${inPlayCard()}</div></div>
+ <aside class="side"><section class="kp-stand mt-3 mt-lg-4"><div class="hd"><span>Standings</span><small>after 15 matches</small></div><div class="motto">💬 ${leader.name} is on fire. Everybody else is on the bench.</div>
+  ${players.map(p => `<div class="kp-srow ${p.rank === 1 ? 'r1' : ''} ${p.me && !guest ? 'me' : ''}"><span class="pos">${p.rank}</span><span class="nm"><img src="${flag(p.winnerPick)}" class="kp-flag sm" alt="">${p.name}${p.me && !guest ? ' (you)' : ''} ${p.medal} ${badges(p)}<small>${p.winners} winners · ${p.exact} exact · ${p.misses} 🎯</small></span><span class="p">${p.points}</span></div>`).join('')}
+  <div class="more"><button class="kp-btn sm ghost" type="button">All columns</button></div></section>
+  <section class="kp-box mt-3"><div class="hd">Your champion</div><div class="bd"><p class="mb-2"><img src="${flag(me.winnerPick)}" class="kp-flag" alt=""> <strong>${me.winnerPick}</strong></p><span class="kp-tag dark">Locked – championship started</span></div></section>
+  <section class="kp-box mt-3"><div class="hd">The panel (${players.length})</div><div class="bd"><div class="kp-people">${players.map(p => `<span>${p.name}</span>`).join('')}</div></div></section>
+  <section class="kp-box mt-3"><div class="hd">Talking points</div><div class="kp-facts"><div><span>Hot streak 🔥</span><b>${stats.streak.who} (${stats.streak.len} in a row)</b></div><div><span>Cold streak 💀</span><b>${stats.drought.who} (${stats.drought.len} in a row)</b></div><div><span>Lucker 🍀</span><b>${stats.lucker}</b></div><div><span>Most chaotic 🌪️</span><b>${stats.chaotic}</b></div></div></section>
+ </aside>
+ <div class="ft kp-cards-v"><h2 class="kp-h2">Full time <small><i class="bi bi-check-lg"></i> winner · <i class="bi bi-bullseye"></i> exact · <i class="bi bi-star-fill"></i> only one · <i class="bi bi-x-lg"></i> nothing</small></h2>${done.map(ftCard).join('')}</div>
+</div>`;
+const main = document.getElementById('kpMain');
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { main.dataset.kpView = b.dataset.view; document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+const v = new URLSearchParams(location.search).get('view'); if (v) document.querySelector(`[data-view="${v}"]`).click();
+document.querySelectorAll('.ajax-prediction-form').forEach(form => { const [h, a] = form.querySelectorAll('input.score'); [h, a].forEach(box => box.addEventListener('input', () => { box.value = box.value.replace(/\D/g, ''); if (box === h && h.value) a.focus(); const card = form.closest('[data-match]'); if (h.value && a.value) { card.querySelector('[data-my-plate]').textContent = `${h.value}:${a.value}`; const st = card.querySelector('[data-saved]'); st.className = 'sv'; st.textContent = 'Saved ✓'; } })); });
+</script>
+</body>
+</html>

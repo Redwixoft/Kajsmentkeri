@@ -1,3 +1,4 @@
+using Kajsmentkeri.Application.DTOs;
 using Kajsmentkeri.Application.Interfaces;
 using Kajsmentkeri.Domain;
 using Microsoft.AspNetCore.Authorization;
@@ -30,6 +31,7 @@ public class PercentagePredictionOutcomesModel : PageModel
 
     public IReadOnlyDictionary<int, string> Questions { get; private set; } = new Dictionary<int, string>();
     public IReadOnlyDictionary<int, bool?> Current { get; private set; } = new Dictionary<int, bool?>();
+    public PercentagePredictionConclusionDto Results { get; private set; } = new();
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -64,5 +66,6 @@ public class PercentagePredictionOutcomesModel : PageModel
     {
         Questions = PercentageQuestions.Load(_configuration);
         Current = await _service.GetOutcomesAsync();
+        Results = await _service.GetConclusionAsync(includePartial: true);
     }
 }

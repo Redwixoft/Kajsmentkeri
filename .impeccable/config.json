@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/championships/fixture/details.html"
+        ],
+        "createdAt": "2026-12-02T13:49:52.467Z",
+        "reason": "Claude: static verification fixture, not shipped; the same markup in the real pages is reviewed separately"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/championships/fixture/list.html"
+        ],
+        "createdAt": "2026-12-02T13:49:52.724Z",
+        "reason": "Claude: static verification fixture, not shipped; the same markup in the real pages is reviewed separately"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "Kajsmentkeri.Web/wwwroot/css/panel.css"
+        ],
+        "createdAt": "2026-12-02T13:49:58.253Z",
+        "reason": "Claude: only hit is .kp-bug .score, which sets border-radius:0; the red underline is the broadcast score-input marker"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/championships/fixture/*.html"
+        ],
+        "createdAt": "2026-12-02T14:00:18.454Z",
+        "reason": "Claude: only hit is border-bottom:4px, the red rule under the full-width shell and standings header named in the direction contract; it is a bottom rule on a header band, not a side tab on a card"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/championships/d*.html"
+        ],
+        "createdAt": "2026-12-02T14:10:27.919Z",
+        "reason": "Claude: d1–d7 are the decision-round mockups of rejected and alternative directions; their fonts belong to those directions, not to the shipped Panel world"
+      }
+    ]
+  }
+}

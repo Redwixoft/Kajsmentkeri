@@ -80,6 +80,7 @@ public class ListModel : PageModel
             Name = c.Name,
             Year = c.Year,
             IsTest = c.IsTest,
+            IsEnded = c.IsChampionshipEnded,
             Type = c.Type,
             Standings = standings.TryGetValue(c.Id, out var s)
                 ? s.Select(e => new StandingEntry { Position = e.Position, UserName = e.UserName }).ToList()
@@ -114,6 +115,7 @@ public class ListModel : PageModel
         public string Name { get; set; } = string.Empty;
         public int Year { get; set; }
         public bool IsTest { get; set; }
+        public bool IsEnded { get; set; }
         public ChampionshipType Type { get; set; }
         public List<StandingEntry> Standings { get; set; } = new();
         public int TotalWinners { get; set; }

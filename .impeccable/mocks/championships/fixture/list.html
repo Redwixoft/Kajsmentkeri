@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture · Championships list (real CSS, demo data)</title>
+<link rel="stylesheet" href="bootstrap.min.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Saira:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body class="kp">
+<!-- Mirrors the markup of Pages/Championships/List.cshtml with synthetic data -->
+<header class="kp-shell"><nav class="kp-shell-in" aria-label="Main">
+  <a class="kp-brand" href="list.html"><img src="../logo.png" alt="" width="41" height="32"><span>Kajšmentkeri Tipovačka</span></a>
+  <ul class="kp-nav"><li><a href="list.html" aria-current="page">Championships</a></li><li><a href="#">Users</a></li><li><a href="#">Import</a></li><li><a href="#">Profile</a></li><li class="kp-push"><form><button type="button">Logout</button></form></li></ul>
+</nav></header>
+<div class="container" style="max-width:1240px"><main id="app"></main></div>
+<script>
+const rows = [
+  { y: 2026, n: 'IIHF World Championship', s: '🏒', live: true, agg: [102, 14, 6] },
+  { y: 2026, n: 'Winter Olympics – Hockey', s: '🏒', st: ['Jano', 'Paľo', 'Lubo'], agg: [141, 19, 9] },
+  { y: 2025, n: 'IIHF World Championship', s: '🏒', st: ['Ďuro', 'Miro', 'Paľo'], agg: [388, 41, 17] },
+  { y: 2026, n: 'Test – penalty rules', s: '⚽', test: true, st: ['Igor', 'Paľo'], agg: [7, 1, 0] },
+];
+const row = r => `<div class="kp-row"><span class="yr">${r.y}</span><span class="nm"><a href="details.html"><span aria-hidden="true">${r.s}</span> ${r.n}</a> ${r.test ? '<span class="kp-tag gold">Test</span>' : ''}
+  ${r.st ? `<small>${r.st.map((u, i) => `${['🥇', '🥈', '🥉'][i]} <span class="${u === 'Paľo' ? 'fw-bold text-dark' : ''}">${u}</span>`).join(' · ')}</small>` : '<small>In progress</small>'}
+  <span class="agg">${r.agg[0]} winners · ${r.agg[1]} luckers · ${r.agg[2]} only ones</span></span>
+  <span class="rt">${r.live ? '<a class="kp-btn sm red" href="details.html">Open</a>' : ''}<a class="kp-btn sm ghost" href="#">Edit</a><button type="button" class="kp-btn sm ghost">Copy</button><button type="button" class="kp-btn sm ghost" style="color:var(--kp-red)!important">Delete</button></span></div>`;
+document.getElementById('app').innerHTML = `
+<div class="kp-hero"><span class="kp-bar">🏆</span><div class="kp-ttl"><h1>Championships</h1><div class="kp-sub"><span>4 in the archive</span></div></div></div>
+<div class="d-flex flex-wrap align-items-center gap-2"><nav class="kp-filters" aria-label="Sport"><a href="#" aria-current="true">Both</a><a href="#">🏒 Hockey</a><a href="#">⚽ Football</a></nav><a class="kp-btn sm ms-auto mt-2" href="#"><i class="bi bi-plus-lg"></i> Add championship</a></div>
+<div class="kp-ldet mt-2"><div>
+ <h2 class="kp-h2">On air <small>championships in progress</small></h2>${rows.filter(r => r.live).map(row).join('')}
+ <h2 class="kp-h2">Archive</h2>
+ <div class="kp-sort"><span>Sort:</span><a href="#" aria-current="true">Year ↓</a><a href="#">Name</a><a href="#">Winners</a><a href="#">Luckers</a><a href="#">Only ones</a></div>
+ ${rows.filter(r => !r.live).map(row).join('')}
+</div>
+<aside><h2 class="kp-h2">All-time</h2><div class="kp-box"><div class="kp-statgrid">
+ <div><div class="k">Most common result</div><div class="r"><span>3:2</span><span>61/412</span></div><div class="r"><span>2:1</span><span>48/412</span></div><div class="r"><span>3:1</span><span>44/412</span></div></div>
+ <div><div class="k">Lucky scores 🎯</div><div class="r"><span>2:1</span><span>22/96</span></div><div class="r"><span>3:2</span><span>19/96</span></div><div class="r"><span>3:1</span><span>15/96</span></div></div>
+ <div><div class="k">Top picks</div><div class="r"><span>3:1 <small>Ďuro 40×</small></span><span>402×</span></div><div class="r"><span>2:1 <small>Jano 37×</small></span><span>377×</span></div></div>
+ <div><div class="k">Rarest picks</div><div class="r"><span>9:0 <small>Ťuťo</small></span><span>1×</span></div><div class="r"><span>0:6 <small>Igor, Ferko</small></span><span>2×</span></div></div>
+</div></div></aside></div>`;
+</script>
+</body>
+</html>

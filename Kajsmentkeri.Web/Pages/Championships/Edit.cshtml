@@ -10,7 +10,7 @@
         <div class="col-md-10">
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-primary text-white py-3">
-                    <h2 class="h4 mb-0">Edit Championship</h2>
+                    <h1 class="h4 mb-0">Edit Championship</h1>
                 </div>
                 <div class="card-body p-4">
                     <form method="post">
@@ -55,7 +55,7 @@
                             <div class="col-sm-6">
                                 <label asp-for="Input.PointsForCorrectWinner" class="form-label fw-bold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-trophy"></i></span>
+                                    <span class="input-group-text"><i class="bi bi-trophy" aria-hidden="true"></i></span>
                                     <input asp-for="Input.PointsForCorrectWinner" class="form-control" type="number" />
                                 </div>
                                 <span asp-validation-for="Input.PointsForCorrectWinner" class="text-danger small"></span>
@@ -64,7 +64,7 @@
                             <div class="col-sm-6">
                                 <label asp-for="Input.PointsForExactScore" class="form-label fw-bold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-bullseye"></i></span>
+                                    <span class="input-group-text"><i class="bi bi-bullseye" aria-hidden="true"></i></span>
                                     <input asp-for="Input.PointsForExactScore" class="form-control" type="number" />
                                 </div>
                                 <span asp-validation-for="Input.PointsForExactScore" class="text-danger small"></span>
@@ -73,7 +73,7 @@
                             <div class="col-sm-6">
                                 <label asp-for="Input.PointsForOnlyCorrectWinner" class="form-label fw-bold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-star"></i></span>
+                                    <span class="input-group-text"><i class="bi bi-star" aria-hidden="true"></i></span>
                                     <input asp-for="Input.PointsForOnlyCorrectWinner" class="form-control" type="number" />
                                 </div>
                                 <span asp-validation-for="Input.PointsForOnlyCorrectWinner" class="text-danger small"></span>
@@ -82,7 +82,7 @@
                             <div class="col-sm-6">
                                 <label asp-for="Input.RarityPointsBonus" class="form-label fw-bold"></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-gem"></i></span>
+                                    <span class="input-group-text"><i class="bi bi-gem" aria-hidden="true"></i></span>
                                     <input asp-for="Input.RarityPointsBonus" class="form-control" type="number" step="0.01" />
                                 </div>
                                 <span asp-validation-for="Input.RarityPointsBonus" class="text-danger small"></span>
@@ -177,7 +177,7 @@
 
                             <div class="col-12 mt-4 pt-3 d-flex gap-2 border-top">
                                 <button type="submit" class="btn btn-primary px-4">
-                                    <i class="bi bi-check-lg me-1"></i> Save Changes
+                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i> Save Changes
                                 </button>
                                 <a asp-page="/Championships/List" class="btn btn-outline-secondary px-4">Cancel</a>
                             </div>
@@ -195,6 +195,7 @@
                     </a>
                 </div>
                 <div class="card-body p-0">
+<div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
@@ -240,6 +241,7 @@
                             }
                         </tbody>
                     </table>
+</div>
                 </div>
             </div>
         </div>
@@ -259,7 +261,7 @@
                     <p>Are you sure you want to delete the match <strong id="deleteMatchTeams"></strong>?</p>
                     
                     <div id="predictionWarning" class="alert alert-warning d-none">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                         <strong>Warning!</strong> There are already <span id="matchPredCount"></span> predictions for this match. 
                         Deleting the match will permanently remove all associated predictions.
                     </div>

@@ -544,6 +544,33 @@ namespace Kajsmentkeri.Infrastructure.Migrations
                     b.ToTable("SecretSantaRuleAssignments");
                 });
 
+            modelBuilder.Entity("Kajsmentkeri.Domain.YearlyPrediction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int[]>("Answers")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Year")
+                        .IsUnique();
+
+                    b.ToTable("YearlyPredictions");
+                });
+
             modelBuilder.Entity("Kajsmentkeri.Domain.ChampionshipParticipation", b =>
                 {
                     b.HasOne("Kajsmentkeri.Domain.Championship", "Championship")

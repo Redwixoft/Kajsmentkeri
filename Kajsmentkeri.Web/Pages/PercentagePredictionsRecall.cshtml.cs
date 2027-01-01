@@ -57,7 +57,7 @@ public class PercentagePredictionsRecallModel : PageModel
             try
             {
                 await _service.SubmitRecallAsync(userId, Answers.Select(a => a!.Value).ToList());
-                return RedirectToPage(new { success = true });
+                return RedirectToPage("/YearlyPredictions", new { recalled = true });
             }
             catch (InvalidOperationException ex)
             {

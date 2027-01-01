@@ -1,0 +1,74 @@
+<!doctype html><html><body>
+<div data-match="m1"><span data-saved class="sv">Saved ✓</span>
+<form class="ajax-prediction-form" data-match="m1"><input type="hidden" name="PredictionInput" value="3:1"><input class="score" value="3"><input class="score" value="1"><button type="submit">s</button><span data-cell-status></span></form></div>
+<input id="elsewhere">
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById('log').textContent += m + '\n';
+const notify = m => log('TOAST ' + m);
+const isIceHockey = true;
+document.addEventListener('submit', e => { e.preventDefault(); log('SUBMIT ' + e.target.querySelector("[name=PredictionInput]").value); });
+(function(){
+            // Status shows in two places: the card strap ([data-saved]) and, in Table view, on the cell form itself
+            // (a tint plus a screen-reader text), so feedback is visible whichever view is open.
+            const setStatus = (matchId, text, cls = 'sv') => {
+                document.querySelectorAll(`[data-match="${matchId}"] [data-saved]`).forEach(s => { s.className = cls; s.textContent = text; });
+                const state = cls === 'live' ? 'error' : text.startsWith('Saving') ? 'saving' : text.startsWith('Saved') ? 'saved' : '';
+                document.querySelectorAll(`.ajax-prediction-form[data-match="${matchId}"]`).forEach(f => {
+                    f.dataset.state = state;
+                    const live = f.querySelector('[data-cell-status]');
+                    if (live) live.textContent = text;
+                });
+            };
+            const submitForm = form => form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            window.kpMarkUnsaved = form => { if (form?.dataset.match) { delete form.dataset.pending; setStatus(form.dataset.match, 'Not saved – try again', 'live'); } };
+
+            // Two score boxes per match. Typing home jumps to away; typing away saves after a short pause.
+            // A pick that differs from the last saved one is never shown as "Saved": editing only the home score
+            // shows "Not saved yet" and saves as soon as focus leaves the boxes.
+            document.querySelectorAll('.ajax-prediction-form').forEach(form => {
+                const hidden = form.querySelector("input[name='PredictionInput']");
+                const [h, a] = form.querySelectorAll('input.score');
+                const matchId = form.dataset.match;
+                form.dataset.lastSaved = hidden.value;
+                const compose = () => { hidden.value = h.value !== '' && a.value !== '' ? `${h.value}:${a.value}` : ''; };
+                const dirty = () => hidden.value !== '' && hidden.value !== form.dataset.lastSaved;
+                let timer = null;
+                const save = () => {
+                    clearTimeout(timer); timer = null;
+                    if (!dirty()) return;
+                    // one save per value: skip while the same pick is already on its way, or while the "Are you sure?" modal waits
+                    if (form.dataset.pending === hidden.value) return;
+                    if (document.querySelector("#randomPredictionModal.show")) return;
+                    if (isIceHockey && h.value === a.value) {
+                        setStatus(matchId, 'No ties in hockey', 'live');
+                        notify('No ties in ice hockey, genius. Somebody has to win.');
+                        return;
+                    }
+                    form.dataset.pending = hidden.value;
+                    setStatus(matchId, 'Saving…');
+                    submitForm(form);
+                };
+                [h, a].forEach(box => box.addEventListener('focus', () => box.select()));
+                h.addEventListener('input', () => {
+                    h.value = h.value.replace(/\D/g, '').slice(0, 2);
+                    clearTimeout(timer); timer = null;
+                    compose();
+                    if (dirty()) setStatus(matchId, 'Not saved yet', 'live');
+                    if (h.value !== '') { a.focus(); }
+                });
+                a.addEventListener('input', () => {
+                    a.value = a.value.replace(/\D/g, '').slice(0, 2);
+                    clearTimeout(timer); timer = null;
+                    compose();
+                    if (h.value === '' || a.value === '') return;
+                    if (!dirty()) { setStatus(matchId, 'Saved ✓'); return; }
+                    timer = setTimeout(save, 400);
+                });
+                // Leaving the boxes (tap elsewhere, Tab, Enter) saves any unsaved change.
+                form.addEventListener('focusout', () => setTimeout(() => { if (!form.contains(document.activeElement)) save(); }, 0));
+            });
+
+window.T = { setStatus };
+})();
+</script></body></html>

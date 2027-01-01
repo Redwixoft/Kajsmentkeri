@@ -140,7 +140,7 @@ public class PercentagePredictionService : IPercentagePredictionService
         await context.SaveChangesAsync();
     }
 
-    public async Task<PercentagePredictionConclusionDto> GetConclusionAsync()
+    public async Task<PercentagePredictionConclusionDto> GetConclusionAsync(bool includePartial = false)
     {
         using var context = _dbContextFactory.CreateDbContext();
 
@@ -161,7 +161,7 @@ public class PercentagePredictionService : IPercentagePredictionService
 
         var isRevealed = originals.Count > 0 && pending.Count == 0;
 
-        if (!isRevealed)
+        if (!isRevealed && !includePartial)
         {
             return new PercentagePredictionConclusionDto
             {
@@ -174,8 +174,9 @@ public class PercentagePredictionService : IPercentagePredictionService
 
         var outcomes = await LoadOutcomesAsync(context);
 
-        // (userName, originalAnswers, recalledAnswers) for every participant
+        // (userName, originalAnswers, recalledAnswers) for everyone who has answered the recall round
         var participants = originals
+            .Where(o => recalls.ContainsKey(o.UserId))
             .Select(o => (Name: NameOf(o.UserId), Original: AnswersOf(o), Recalled: AnswersOf(recalls[o.UserId])))
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -223,9 +224,10 @@ public class PercentagePredictionService : IPercentagePredictionService
 
         return new PercentagePredictionConclusionDto
         {
-            IsRevealed = true,
+            IsRevealed = isRevealed,
             TotalParticipants = originals.Count,
-            SubmittedRecalls = originals.Count,
+            SubmittedRecalls = participants.Count,
+            PendingUserNames = pending,
             KnownOutcomeCount = outcomes.Values.Count(v => v.HasValue),
             Ranking = ranking,
             Questions = questions

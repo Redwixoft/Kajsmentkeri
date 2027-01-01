@@ -1,0 +1,14 @@
+@* Model = player's points minus the points for answering 50 % everywhere. *@
+@model int
+@if (Model > 0)
+{
+    <span class="text-success">Lepší o @Model</span>
+}
+else if (Model < 0)
+{
+    <span class="text-danger">Horší o @(-Model)</span>
+}
+else
+{
+    <span class="text-muted">Rovnako</span>
+}

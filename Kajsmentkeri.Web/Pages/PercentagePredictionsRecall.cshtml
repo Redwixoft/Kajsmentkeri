@@ -6,7 +6,7 @@
 }
 
 <div class="container mt-4">
-    <h2>Spomeň si na svoje tipy</h2>
+    <h1 class="h2">Spomeň si na svoje tipy</h1>
 
     @if (!Model.HasOriginal)
     {
@@ -17,10 +17,7 @@
     }
     else if (Model.HasRecall)
     {
-        @if (Request.Query.ContainsKey("success"))
-        {
-            <div class="alert alert-success">Ďakujeme, tvoje odpovede sú uložené.</div>
-        }
+        <p><a asp-page="/YearlyPredictions" class="btn btn-primary">Tipy na tento rok</a></p>
         @if (Model.IsConclusionRevealed)
         {
             <div class="alert alert-info">

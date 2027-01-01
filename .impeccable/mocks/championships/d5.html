@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5 · Sports Daily, reworked</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #ffffff; --ink: #121212; --grey: #686868; --rule: #121212; --hair: #d4d4d4;
+  --band: #1838c8; --hl: #ffe63b; --pts: #1838c8; --bad: #c8102e; --good: #0f7a3a;
+  font-family: Archivo, "Arial Narrow", Arial, sans-serif; color: var(--ink); background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+::selection { background: var(--hl); }
+a { color: inherit; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.band { background: var(--band); color: #fff; }
+.band-in { max-width: 1240px; margin: 0 auto; padding: 0 14px; display: flex; align-items: center; gap: 18px; height: 52px; }
+.mast { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 900; font-stretch: 62%; font-size: 26px; text-transform: uppercase; }
+.mast img { height: 26px; background: #fff; border-radius: 3px; padding: 1px; }
+.band nav { margin-left: auto; display: flex; gap: 16px; font-weight: 700; font-stretch: 75%; font-size: 15px; text-transform: uppercase; letter-spacing: .02em; }
+.band nav a { text-decoration: none; padding: 4px 0; opacity: .82; }
+.band nav a[aria-current] { opacity: 1; border-bottom: 3px solid var(--hl); }
+@media (max-width: 420px) { .mast span { display: none; } }
+
+main { max-width: 1240px; margin: 0 auto; padding: 0 14px 48px; }
+.hl { background: linear-gradient(transparent 8%, var(--hl) 8%, var(--hl) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+h1 { font-weight: 900; font-stretch: 62%; font-size: 40px; line-height: .95; letter-spacing: -.015em; margin: 18px 0 6px; }
+.deck { font-size: 16px; font-weight: 500; font-stretch: 85%; margin: 0 0 12px; max-width: 70ch; }
+.facts { border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.facts b { font-weight: 800; }
+h2 { font-weight: 900; font-stretch: 62%; text-transform: uppercase; font-size: 21px; margin: 24px 0 0; padding-bottom: 3px; border-bottom: 3px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+h2 small { font-size: 13px; font-weight: 600; font-stretch: 85%; text-transform: none; color: var(--grey); text-align: right; }
+.flag { width: 20px; height: 13px; object-fit: cover; vertical-align: -1px; outline: 1px solid rgba(0,0,0,.15); }
+
+/* ---------- the slate: your pick + what everyone else did ---------- */
+.slate { padding: 12px 0 14px; border-bottom: 1px solid var(--rule); }
+.slate.urgent { border-left: 4px solid var(--bad); padding-left: 10px; margin-left: -14px; }
+.s-top { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.s-top .t { font-weight: 900; font-size: 16px; }
+.s-top .m { font-weight: 800; font-size: 17px; font-stretch: 85%; }
+.s-top .d { grid-column: 2 / 4; font-size: 12px; color: var(--grey); }
+.s-top .d .close { color: var(--bad); font-weight: 800; }
+.s-top .d .saved { color: var(--pts); font-weight: 800; }
+.boxes { display: flex; align-items: center; gap: 3px; font-weight: 900; }
+.boxes input { width: 44px; height: 44px; border: 1.5px solid var(--ink); border-radius: 0; text-align: center; font-weight: 900; font-size: 21px; background: #fff; }
+.boxes input:focus { outline: none; background: var(--hl); box-shadow: 0 0 0 2px var(--ink); }
+.boxes input.filled { background: var(--hl); }
+.boxes .rk { margin-left: 4px; border: 1.5px solid var(--ink); width: 44px; height: 44px; background: #fff; font-size: 18px; cursor: pointer; }
+.boxes .rk[aria-pressed="true"] { background: var(--ink); }
+
+.s-body { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+.picks-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.picks-tab th { text-align: left; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--grey); padding: 0 4px 2px; border-bottom: 1px solid var(--rule); font-stretch: 85%; }
+.picks-tab td { padding: 3px 4px; border-bottom: 1px solid var(--hair); }
+.picks-tab td.r { width: 26px; font-weight: 800; color: var(--grey); }
+.picks-tab td.n { font-weight: 700; }
+.picks-tab td.pk { font-weight: 900; font-size: 14px; width: 44px; }
+.picks-tab td.side { color: var(--grey); font-size: 12px; }
+.picks-tab tr.you td { background: var(--hl); }
+.picks-tab tr.locked td { color: var(--grey); }
+.split { display: flex; height: 16px; font-size: 10.5px; font-weight: 800; color: #fff; }
+.split span { display: flex; align-items: center; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.split .h { background: var(--ink); } .split .a { background: var(--band); justify-content: flex-end; }
+.split .u { background: repeating-linear-gradient(135deg, #e7e7e7 0 4px, #fff 4px 8px); color: var(--grey); flex: 1; }
+.notes-line { font-size: 12.5px; }
+.notes-line p { margin: 0 0 3px; }
+.notes-line b { font-weight: 800; }
+.tip { color: var(--good); font-weight: 700; }
+.form { display: inline-flex; gap: 2px; vertical-align: -1px; }
+.form i { font-style: normal; font-size: 10px; font-weight: 900; width: 15px; height: 15px; display: grid; place-items: center; border: 1px solid var(--ink); }
+.form i.W { background: var(--ink); color: #fff; }
+
+/* standings */
+table { width: 100%; border-collapse: collapse; }
+.tab th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--grey); text-align: right; padding: 6px 4px 4px; border-bottom: 1px solid var(--rule); font-stretch: 85%; }
+.tab th:nth-child(3) { text-align: left; }
+.tab td { padding: 5px 4px; border-bottom: 1px solid var(--hair); text-align: right; font-size: 14px; }
+.tab td:nth-child(3) { text-align: left; font-weight: 700; }
+.tab td.pos { font-weight: 900; width: 26px; }
+.tab td.mv { width: 22px; font-size: 10px; }
+.mv .up { color: var(--good); } .mv .dn { color: var(--bad); }
+.tab td.p { font-weight: 900; font-size: 15px; }
+.tab tr.me td { background: var(--hl); }
+.tab .gap { color: var(--grey); font-size: 12px; }
+
+/* results */
+.day { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--grey); padding: 10px 0 2px; border-bottom: 1px solid var(--rule); font-stretch: 85%; }
+.box { padding: 8px 0 9px; border-bottom: 1px solid var(--hair); }
+.box .line { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; font-weight: 800; font-size: 16px; font-stretch: 85%; align-items: center; }
+.box .line .a { text-align: right; }
+.box .line .r { font-weight: 900; font-size: 19px; min-width: 52px; text-align: center; }
+.box .me { font-size: 13px; margin-top: 4px; }
+.box .run { font-size: 12.5px; margin-top: 3px; color: #2b2b2b; }
+.box .run span { white-space: nowrap; }
+.g { font-weight: 900; } .g-miss { color: var(--bad); } .g-winner, .g-exact, .g-only, .g-only-exact { color: var(--pts); }
+
+.chart svg { width: 100%; height: auto; display: block; }
+.notes { font-size: 13px; }
+.notes div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--hair); }
+.notes b { font-weight: 800; text-align: right; }
+
+.grid { overflow: auto; max-height: 70vh; border-bottom: 1px solid var(--rule); }
+.grid table { font-size: 12.5px; }
+.grid th, .grid td { padding: 4px 6px; border-bottom: 1px solid var(--hair); white-space: nowrap; text-align: center; }
+.grid thead th { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--rule); font-stretch: 85%; z-index: 2; }
+.grid tbody th { position: sticky; left: 0; background: #fff; text-align: left; font-weight: 700; z-index: 1; }
+.grid thead th:first-child { left: 0; z-index: 3; }
+.grid td.me, .grid th.me { background: var(--hl); }
+
+/* list */
+.filter { display: flex; gap: 18px; border-bottom: 1px solid var(--rule); margin-top: 6px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; font-size: 15px; }
+.filter button { border: 0; background: none; padding: 8px 0; cursor: pointer; color: var(--grey); }
+.filter button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -4px 0 var(--band); }
+.lead { display: grid; gap: 10px; padding: 14px 0; border-bottom: 3px solid var(--rule); text-decoration: none; }
+.lead h3 { font-weight: 900; font-stretch: 62%; font-size: 34px; line-height: .95; margin: 0; }
+.cta { justify-self: start; background: var(--ink); color: #fff; font-weight: 800; padding: 9px 14px; font-stretch: 85%; text-transform: uppercase; font-size: 14px; }
+.hist td, .hist th { font-size: 13.5px; }
+.hist .t { font-size: 10px; font-weight: 800; border: 1px solid var(--ink); padding: 0 3px; vertical-align: 2px; }
+.rec { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.rec > div { padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.rec .k { font-size: 11px; text-transform: uppercase; font-weight: 800; color: var(--grey); font-stretch: 85%; }
+.mini { font-size: 13px; }
+.mini div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--hair); }
+
+@media (max-width: 520px) { .tab .opt { display: none; } h2 { flex-wrap: wrap; } h2 small { width: 100%; text-align: left; padding-bottom: 2px; } }
+@media (min-width: 760px) {
+  .s-body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+}
+@media (min-width: 1000px) {
+  h1 { font-size: 58px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 32px; align-items: start; }
+  .side { position: sticky; top: 8px; }
+  .lcols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 28px; align-items: start; }
+  .slate.urgent { margin-left: -14px; }
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="band-in">
+  <a class="mast" href="?p=list"><img src="logo.png" alt=""><span>Tipovačka</span></a>
+  <nav aria-label="Main"><a href="?p=list" aria-current="page">Championships</a><a href="#">Users</a><a href="#">Profile</a></nav>
+</div></header>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const { championship: C, players, matches, me, leader, trailer, fmt, flag, score, canSee, deadline, minutesTo, stats, championships, allTime, view } = K;
+const page = new URLSearchParams(location.search).get('p') || 'details';
+const app = document.getElementById('app');
+const GLYPH = { winner: '✓', exact: '◉', only: '★', 'only-exact': '★', miss: '✗' };
+const LABEL = { winner: 'correct winner', exact: 'exact score', only: 'only one right', 'only-exact': 'only one + exact', miss: 'no points' };
+const g = s => s ? `<span class="g g-${s.kind}" title="${LABEL[s.kind]}">${GLYPH[s.kind]}</span>` : '';
+const badges = p => (p.prevChamp ? ' <span title="Previous champion">👑</span>' : '') + (p.prevLast ? ' <span title="Previous last place">🤡</span>' : '') + (p.hcUsed ? ' <span title="High confidence used">🚀</span>' : '');
+const side = (m, pk) => pk[0] > pk[1] ? m.home : m.away;
+const CODE = { Slovakia: 'SVK', Kazakhstan: 'KAZ', Canada: 'CAN', Austria: 'AUT', Finland: 'FIN', Latvia: 'LAT', Sweden: 'SWE', Denmark: 'DEN', Czechia: 'CZE', Norway: 'NOR', Switzerland: 'SUI', Germany: 'GER', 'United States': 'USA', France: 'FRA' };
+const teamForm = t => K.finished.filter(m => m.home === t || m.away === t).slice(-4).map(m => { const won = (m.home === t) === (m.result[0] > m.result[1]); return `<i class="${won ? 'W' : 'L'}" title="${m.home} ${m.result.join(':')} ${m.away}">${won ? 'W' : 'L'}</i>`; }).join('');
+
+function slate(m) {
+  const mine = m.picks[K.ME], left = minutesTo(deadline(m, me)), v = view(m);
+  const homeN = v.visible.filter(x => x.pick[0] > x.pick[1]).length, awayN = v.visible.length - homeN;
+  const total = players.length - 1;
+  const leaderClose = new Date(m.kick); leaderClose.setMinutes(leaderClose.getMinutes() - 10);
+  const lonely = homeN === 0 ? m.home : awayN === 0 ? m.away : null;
+  const urgent = !mine && left < 60;
+  return `<article class="slate ${urgent ? 'urgent' : ''}" data-m="${m.id}">
+   <div class="s-top"><span class="t">${fmt.time(m.kick)}</span>
+     <span class="m"><img class="flag" src="${flag(m.home)}" alt=""> ${m.home} – ${m.away} <img class="flag" src="${flag(m.away)}" alt=""></span>
+     <span class="boxes"><input inputmode="numeric" maxlength="2" aria-label="Your pick: ${m.home} goals" value="${mine ? mine[0] : ''}" class="${mine ? 'filled' : ''}">:<input inputmode="numeric" maxlength="2" aria-label="Your pick: ${m.away} goals" value="${mine ? mine[1] : ''}" class="${mine ? 'filled' : ''}"></span>
+     <span class="d">${fmt.day(m.kick)} ${fmt.date(m.kick)} · ${left < 60 ? `<span class="close">your pick closes in ${left} min</span>` : 'closes in ' + fmt.until(left)}${m.no >= 9 ? ` · ${leader.name} closes ${fmt.time(leaderClose)}` : ''} · <span class="saved">${mine ? 'saved' : ''}</span></span>
+   </div>
+   <div class="s-body">
+     <table class="picks-tab"><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Pick</th><th scope="col">Backs</th></tr></thead><tbody>
+       ${v.visible.map(x => `<tr><td class="r">${x.p.rank}.</td><td class="n">${x.p.name}${badges(x.p)}</td><td class="pk">${fmt.pick(x.pick)}</td><td class="side">${side(m, x.pick)}</td></tr>`).join('')}
+       <tr class="you"><td class="r">${me.rank}.</td><td class="n">You</td><td class="pk" data-mine>${mine ? fmt.pick(mine) : '—'}</td><td class="side" data-mine-side>${mine ? side(m, mine) : 'pick above'}</td></tr>
+       ${v.hidden.length ? `<tr class="locked"><td class="r">🔒</td><td colspan="3">${v.hidden.map(p => p.name).join(', ')} <span style="font-size:12px">· ranked below you, shown at kick-off</span></td></tr>` : ''}
+     </tbody></table>
+     <div class="notes-line">
+       <div class="split" role="img" aria-label="Visible picks: ${homeN} back ${m.home}, ${awayN} back ${m.away}, ${total - v.visible.length} unknown">
+         ${homeN ? `<span class="h" style="flex:${homeN}">${CODE[m.home]} ${homeN}</span>` : ''}<span class="u" style="flex:${total - v.visible.length}">${total - v.visible.length} ?</span>${awayN ? `<span class="a" style="flex:${awayN}">${awayN} ${CODE[m.away]}</span>` : ''}
+       </div>
+       <p style="margin-top:6px"><b>${v.visible.length}</b> picks you can see · <b>${v.hidden.length}</b> hidden · <b>${v.notYet.length}</b> not in yet${v.notYet.length ? ` (${v.notYet.map(p => p.name).join(', ')})` : ''}</p>
+       ${lonely && v.visible.length ? `<p class="tip">Nobody you can see backs ${lonely}. Get it right alone and it's +${C.rules.only} on top.</p>` : ''}
+       <p>Form ${CODE[m.home]} <span class="form">${teamForm(m.home)}</span> · ${CODE[m.away]} <span class="form">${teamForm(m.away)}</span></p>
+     </div>
+   </div>
+  </article>`;
+}
+
+function standings() {
+  return `<table class="tab"><thead><tr><th scope="col">#</th><th scope="col"><span class="vh">Move</span></th><th scope="col">Player</th><th scope="col">Pts</th><th scope="col" class="opt">Gap</th><th scope="col" title="Correct winners">W</th><th scope="col" title="Exact scores" class="opt">Ex</th></tr></thead><tbody>
+  ${players.map(p => `<tr class="${p.me ? 'me' : ''}"><td class="pos">${p.rank}.</td><td class="mv">${p.move > 0 ? `<span class="up">▲${p.move}</span>` : p.move < 0 ? `<span class="dn">▼${-p.move}</span>` : ''}</td>
+  <td><img class="flag" src="${flag(p.winnerPick)}" alt="" title="Picked ${p.winnerPick} to win"> ${p.name}${p.rank <= 3 ? ' ' + p.medal : ''}${p.isLast ? ' 💩' : ''}${badges(p)}</td>
+  <td class="p">${p.points}</td><td class="gap opt">${p.rank === 1 ? '' : '−' + (leader.points - p.points)}</td><td>${p.winners}</td><td class="opt">${p.exact}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function results() {
+  let day = '';
+  return matches.filter(m => m.result).reverse().map(m => {
+    const d = `${fmt.day(m.kick)} ${fmt.date(m.kick)}`, head = d !== day ? `<div class="day">${d}</div>` : ''; day = d;
+    const s = score(m, K.ME), mine = m.picks[K.ME];
+    return head + `<article class="box">
+      <div class="line"><span><img class="flag" src="${flag(m.home)}" alt=""> ${m.home}</span><span class="r">${m.result[0]}:${m.result[1]}</span><span class="a">${m.away} <img class="flag" src="${flag(m.away)}" alt=""></span></div>
+      <div class="me"><span class="hl">You <b>${mine ? fmt.pick(mine) : '—'}</b> ${g(s)} <b>+${s ? s.pts : 0}</b>${s && s.oneGoalMiss ? ' 🎯' : ''}</span></div>
+      <div class="run">${players.filter(p => !p.me).map(p => { const t = score(m, p.name); return `<span>${p.name}${m.hc[p.name] ? '🚀' : ''} ${m.picks[p.name] ? fmt.pick(m.picks[p.name]) : '—'}${g(t)}</span>`; }).join(' · ')}</div>
+    </article>`;
+  }).join('');
+}
+
+function chart() {
+  const W = 340, H = 170, n = K.finished.length, max = Math.max(...players.map(p => p.points));
+  const x = i => 22 + i * (W - 56) / (n - 1), y = v => H - 16 - v / max * (H - 30);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points race">
+   ${[0, 10, 20, 30].filter(v => v <= max).map(v => `<line x1="22" x2="${W - 34}" y1="${y(v)}" y2="${y(v)}" stroke="#d4d4d4"/><text x="0" y="${y(v) + 4}" font-size="10" fill="#686868">${v}</text>`).join('')}
+   ${players.map(p => `<polyline fill="none" stroke="${p.me ? '#1838c8' : p.rank === 1 ? '#121212' : '#bdbdbd'}" stroke-width="${p.me || p.rank === 1 ? 2.6 : 1}" points="${p.cumulative.map((v, j) => x(j) + ',' + y(v)).join(' ')}"/>`).join('')}
+   <text x="${x(n - 1) + 4}" y="${y(leader.points) + 4}" font-size="11" font-weight="800">${leader.name}</text>
+   <text x="${x(n - 1) + 4}" y="${y(me.points) + 4}" font-size="11" font-weight="800" fill="#1838c8">you</text></svg>`;
+}
+
+function grid() {
+  return `<div class="grid" tabindex="0" role="region" aria-label="Every pick"><table><thead><tr><th scope="col">Match</th><th scope="col">Res.</th>${players.map(p => `<th scope="col" class="${p.me ? 'me' : ''}">${p.name}</th>`).join('')}</tr></thead><tbody>
+  ${matches.map(m => `<tr><th scope="row">${CODE[m.home]}–${CODE[m.away]}</th><td><b>${m.result ? m.result.join(':') : fmt.time(m.kick)}</b></td>${players.map(p => { const pk = m.picks[p.name]; const vis = canSee(m, me, p.name); const s = score(m, p.name); return `<td class="${p.me ? 'me' : ''}">${!pk ? '·' : !vis ? '🔒' : fmt.pick(pk) + ' ' + g(s)}</td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function detailsPage() {
+  const up = matches.filter(m => !m.result);
+  app.innerHTML = `
+  <h1>${C.name} ${C.year}</h1>
+  <p class="deck">${leader.name} leads by ${leader.points - players[1].points} after match 15. You're <span class="hl"><b>${me.rank}th</b>, ${leader.points - me.points} behind</span>. ${trailer.name} is buying.</p>
+  <div class="facts"><span>🏒 Switzerland · match <b>16</b>/64</span><span>Pot <b>€${C.entryFee * (players.length - 3) + C.entryFee * 2}</b> to the winner</span><span>Last place pays <b>€${C.entryFee * 2}</b></span><span>Runner-up <b>free</b></span><span><a href="#rules">Rules</a></span></div>
+  <div class="cols">
+    <div>
+      <h2>Your picks <small>${up.filter(m => !m.picks[K.ME]).length} missing · you see picks of players ranked above you</small></h2>
+      ${up.map(slate).join('')}
+      <h2>Results <small>✓ winner · ◉ exact · ★ only one · ✗ nothing</small></h2>${results()}
+    </div>
+    <aside class="side">
+      <h2>Standings</h2>${standings()}
+      <h2>The race</h2><div class="chart">${chart()}</div>
+      <h2>Notebook</h2><div class="notes"><div><span>Hot streak 🔥</span><b>${stats.streak.who}, ${stats.streak.len} in a row</b></div><div><span>Cold streak 💀</span><b>${stats.drought.who}, ${stats.drought.len} blanks</b></div><div><span>Lucker 🍀</span><b>${stats.lucker}</b></div><div><span>Chaos match 🌪️</span><b>${stats.chaotic}</b></div></div>
+      <h2 id="rules">Rules</h2><div class="notes"><div><span>Correct winner</span><b>${C.rules.winner}</b></div><div><span>Exact score</span><b>+${C.rules.exact}</b></div><div><span>Only one right</span><b>+${C.rules.only}</b></div><div><span>🚀 one pick</span><b>×2</b></div><div><span>Leader closes</span><b>10 min early</b></div><div><span>Last place closes</span><b>5 min late</b></div></div>
+    </aside>
+  </div>
+  <h2>Every pick <small>scroll sideways</small></h2>${grid()}`;
+}
+
+function listPage() {
+  const live = championships.find(c => c.status === 'live'), up = championships.find(c => c.status === 'upcoming');
+  const nextM = matches.find(m => !m.result), v = view(nextM);
+  app.innerHTML = `
+  <h1>Championships</h1>
+  <div class="filter" role="group" aria-label="Sport"><button aria-pressed="true">All</button><button aria-pressed="false">Hockey</button><button aria-pressed="false">Football</button></div>
+  <div class="lcols"><div>
+    <a class="lead" href="?p=details"><h3>${live.name} ${live.year}</h3>
+      <div class="deck" style="margin:0">Match ${live.progress[0]} of ${live.progress[1]}. ${leader.name} leads, you're <span class="hl"><b>${me.rank}th</b></span>. Slovakia – Finland tonight at 20:20: ${v.visible.length} picks in that you can see, yours is missing.</div>
+      <div class="mini">${players.slice(0, 3).map(p => `<div><span>${p.rank}. ${p.name}${badges(p)}</span><b>${p.points}</b></div>`).join('')}<div class="hl" style="padding:4px 2px"><span>${me.rank}. You</span><b>${me.points}</b></div></div>
+      <span class="cta">Make your pick →</span></a>
+    <a class="lead" href="#" style="border-bottom-width:1px"><h3 style="font-size:26px">${up.name} ${up.year}</h3><div class="deck" style="margin:0">Starts ${up.starts} · ${up.players} in so far · winner pick open until the first match.</div><span class="cta" style="background:var(--band)">Join</span></a>
+    <h2>Past winners</h2>
+    <table class="tab hist"><thead><tr><th scope="col">Year</th><th scope="col" style="text-align:left">Championship</th><th scope="col" style="text-align:left">Champion</th><th scope="col" class="opt" style="text-align:left">2nd · 3rd</th><th scope="col">You</th></tr></thead><tbody>
+    ${championships.filter(c => c.status === 'ended').map(c => `<tr><td>${c.year}</td><td style="text-align:left;font-weight:800">${c.sport === 'hockey' ? '🏒' : '⚽'} ${c.name} ${c.test ? '<span class="t">TEST</span>' : ''}</td><td style="text-align:left;font-weight:800">🥇 ${c.standings[0]}</td><td class="opt" style="text-align:left">${c.standings.slice(1).join(' · ')}</td><td class="p"><span class="${c.myRank <= 3 ? 'hl' : ''}">${c.myRank}.</span></td></tr>`).join('')}
+    </tbody></table>
+  </div><aside>
+    <h2>Records</h2>
+    <div class="rec">
+      <div><div class="k">Titles</div>${allTime.titles.map(([n, t]) => `<div>${n} <b>${t}</b></div>`).join('')}</div>
+      <div><div class="k">Most common result</div>${allTime.results.map(([s, n]) => `<div>${s} <b>${n}×</b></div>`).join('')}</div>
+      <div><div class="k">Favourite pick</div>${allTime.picks.map(([s, w, n]) => `<div>${s} <b>${w}</b> ${n}×</div>`).join('')}</div>
+      <div><div class="k">Lucky scores 🎯</div>${allTime.luckers.map(([s, n]) => `<div>${s} <b>${n}×</b></div>`).join('')}</div>
+    </div>
+  </aside></div>`;
+}
+
+if (page === 'list') listPage(); else detailsPage();
+
+app.addEventListener('input', e => {
+  const box = e.target.closest('.boxes'); if (!box) return;
+  e.target.value = e.target.value.replace(/\D/g, '');
+  const [h, a] = box.querySelectorAll('input');
+  e.target.classList.toggle('filled', !!e.target.value);
+  if (e.target === h && h.value) a.focus();
+  const sl = box.closest('.slate'), m = matches.find(x => x.id === sl.dataset.m);
+  const done = h.value && a.value, tie = done && h.value === a.value;
+  sl.querySelector('.saved').textContent = done ? (tie ? 'no ties in hockey, genius' : 'saved') : '';
+  sl.querySelector('[data-mine]').textContent = done ? `${h.value}:${a.value}` : '—';
+  sl.querySelector('[data-mine-side]').textContent = done && !tie ? (+h.value > +a.value ? m.home : m.away) : 'pick above';
+  if (done && !tie) sl.classList.remove('urgent');
+});
+</script>
+</body>
+</html>

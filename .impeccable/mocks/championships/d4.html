@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4 · Departures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;600;800;900&family=Chivo+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --board: #0c1424; --row: #121c30; --rule: #1f2b45; --text: #f2efe6; --dim: #8b96ad;
+  --amber: #ffb000; --alert: #ff4f2e; --ok: #4fd18b;
+  --pass: #eef1f5; --pass-ink: #0c1424; --pass-dim: #5a6579;
+  font-family: Chivo, "Segoe UI", sans-serif; color: var(--text); background: var(--board); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 15px; line-height: 1.35; }
+button, input { font: inherit; color: inherit; }
+.mono { font-family: "Chivo Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+::selection { background: var(--amber); color: var(--board); }
+
+.top { border-bottom: 1px solid var(--rule); }
+.top-in { max-width: 1280px; margin: 0 auto; padding: 0 14px; height: 54px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 900; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; }
+.brand img { height: 26px; background: var(--pass); border-radius: 5px; padding: 2px; }
+.top nav { margin-left: auto; display: flex; gap: 2px; }
+.top nav a { color: var(--dim); text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px 10px; }
+.top nav a[aria-current] { color: var(--amber); box-shadow: inset 0 -2px 0 var(--amber); }
+@media (max-width: 460px) { .brand span { display: none; } }
+
+main { max-width: 1280px; margin: 0 auto; padding: 14px 12px 40px; }
+h1 { font-weight: 900; font-size: 26px; line-height: 1.05; margin: 4px 2px 4px; letter-spacing: -.01em; }
+.sub { color: var(--dim); font-size: 13px; margin: 0 2px 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sub b { color: var(--text); }
+h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); font-weight: 800; margin: 22px 2px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+h2 small { color: var(--dim); letter-spacing: .02em; text-transform: none; font-weight: 600; font-size: 12px; }
+.flag { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; vertical-align: -2px; }
+
+/* boarding pass */
+.pass { background: var(--pass); color: var(--pass-ink); border-radius: 14px; display: grid; grid-template-columns: 1fr; overflow: hidden; position: relative; }
+.pass .main { padding: 14px 16px 12px; }
+.pass .lbl { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--pass-dim); font-weight: 800; }
+.pass .route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; margin: 8px 0 10px; }
+.pass .code { font-weight: 900; font-size: 44px; line-height: .9; letter-spacing: -.02em; }
+.pass .code + .nm { font-size: 13px; color: var(--pass-dim); }
+.pass .to { text-align: right; }
+.pass .seat { display: flex; align-items: center; gap: 6px; }
+.pass .seat input { width: 54px; height: 58px; border: 2px solid var(--pass-ink); border-radius: 8px; background: #fff; text-align: center; font-family: "Chivo Mono", monospace; font-weight: 800; font-size: 30px; color: var(--pass-ink); }
+.pass .seat input:focus { outline: none; box-shadow: 0 0 0 4px var(--amber); }
+.pass .seat span { font-weight: 900; font-size: 26px; }
+.pass .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1.5px dashed #b9c2d0; padding-top: 10px; }
+.pass .fields b { display: block; font-size: 16px; font-weight: 800; }
+.pass .fields .warn { color: #c4321a; }
+.pass .stub { border-top: 2px dashed #b9c2d0; padding: 10px 16px 12px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; position: relative; }
+.pass .stub::before, .pass .stub::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--board); }
+.pass .stub::before { left: -10px; } .pass .stub::after { right: -10px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 34px; }
+.bars i { width: 5px; background: var(--pass-ink); display: block; }
+.bars i.z { height: 3px !important; background: #b9c2d0; }
+.saved { font-size: 12px; font-weight: 800; color: #138a3c; min-height: 16px; }
+
+/* departures board */
+.board { background: var(--row); border-radius: 12px; overflow: hidden; border: 1px solid var(--rule); }
+.board .hd, .board .r { display: grid; grid-template-columns: 52px 1fr 62px 108px; gap: 8px; align-items: center; padding: 10px 12px; }
+.board .hd { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 800; padding-top: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.board .r { border-bottom: 1px solid var(--rule); cursor: pointer; }
+.board .r:last-child { border-bottom: 0; }
+.board .tm { color: var(--amber); font-weight: 800; }
+.board .mt { font-weight: 800; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .mt small { display: block; color: var(--dim); font-weight: 600; font-size: 11px; }
+.board .pk { font-weight: 800; text-align: center; }
+.board .pk.none { color: var(--dim); }
+.st { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; text-align: right; }
+.st.now { color: var(--alert); }
+.st.open { color: var(--ok); }
+.st.landed { color: var(--text); }
+.st em { font-style: normal; display: block; font-family: "Chivo Mono", monospace; font-size: 14px; letter-spacing: 0; }
+.k-winner { color: var(--ok); } .k-exact { color: #6cc7ff; } .k-only, .k-only-exact { color: var(--amber); } .k-miss { color: var(--alert); }
+.board .x { grid-column: 1 / -1; display: none; grid-template-columns: repeat(2, 1fr); gap: 4px 16px; font-size: 13px; padding: 2px 0 4px; }
+.board .r.open .x { display: grid; }
+.board .x div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--rule); padding: 2px 0; }
+.board .x span:first-child { color: var(--dim); }
+
+/* standings board with live rerank */
+.stand { background: var(--row); border-radius: 12px; border: 1px solid var(--rule); overflow: hidden; position: relative; }
+.stand .r { display: grid; grid-template-columns: 34px 1fr 56px 44px; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--row); position: relative; transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.stand .r:last-child { border-bottom: 0; }
+.stand .pos { font-weight: 900; color: var(--amber); font-size: 18px; text-align: center; }
+.stand .nm { font-weight: 800; }
+.stand .nm small { color: var(--dim); font-weight: 600; font-size: 11px; display: block; }
+.stand .p { font-weight: 800; font-size: 20px; text-align: right; }
+.stand .chg { font-size: 11px; font-weight: 800; text-align: right; }
+.stand .r.moved { box-shadow: inset 3px 0 0 var(--alert); }
+.stand .r.moved .chg { color: var(--alert); }
+.stand .r.me { background: #1a2742; }
+.stand .r.me .nm::after { content: "you"; margin-left: 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; background: var(--amber); color: var(--board); padding: 1px 5px; border-radius: 3px; vertical-align: 2px; }
+
+.manifest { overflow: auto; max-height: 72vh; background: var(--row); border-radius: 12px; border: 1px solid var(--rule); }
+.manifest table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.manifest th, .manifest td { padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; text-align: center; }
+.manifest thead th { position: sticky; top: 0; background: var(--row); z-index: 2; color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.manifest tbody th { position: sticky; left: 0; background: var(--row); z-index: 1; text-align: left; color: var(--amber); }
+.manifest thead th:first-child { left: 0; z-index: 3; }
+.manifest td.me, .manifest th.me { background: #1a2742; color: var(--text); }
+
+.facts { background: var(--row); border: 1px solid var(--rule); border-radius: 12px; }
+.facts div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.facts div:last-child { border-bottom: 0; }
+.facts span { color: var(--dim); }
+.facts b { text-align: right; }
+
+/* list */
+.filters { display: flex; gap: 6px; margin: 0 2px 6px; }
+.filters button { background: none; border: 1px solid var(--rule); color: var(--dim); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.filters button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+.dep .hd, .dep .r { grid-template-columns: 48px 1fr 128px 40px; }
+.dep .r { text-decoration: none; color: inherit; }
+.dep .mt { white-space: normal; }
+.dep .mt small { white-space: normal !important; }
+.dep .r .mt small b { color: var(--text); }
+.cta { display: inline-block; margin-top: 4px; background: var(--amber); color: var(--board); font-weight: 900; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; }
+
+@media (min-width: 1000px) {
+  .det { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+  h1 { font-size: 34px; }
+  .pass { grid-template-columns: 1fr 230px; }
+  .pass .stub { border-top: 0; border-left: 2px dashed #b9c2d0; grid-template-columns: 1fr; align-content: space-between; }
+  .pass .stub::before { top: -10px; left: -11px; } .pass .stub::after { top: auto; bottom: -10px; left: -11px; right: auto; }
+  .ldet { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: start; }
+}
+@media (max-width: 520px) {
+  .board .hd, .board .r { grid-template-columns: 44px minmax(0, 1fr) 46px 78px; gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .board .mt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st { font-size: 10px; letter-spacing: .03em; }
+  .dep .hd, .dep .r { grid-template-columns: 42px minmax(0, 1fr) 84px 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .stand .r { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="?p=list"><img src="logo.png" alt=""><span>Kajšmentkeri Tipovačka</span></a>
+  <nav aria-label="Main"><a href="?p=list" aria-current="page">Championships</a><a href="#">Users</a><a href="#">Profile</a></nav>
+</div></header>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const { championship: C, players, matches, me, leader, trailer, fmt, flag, score, canSee, deadline, minutesTo, stats, championships, allTime, NOW } = K;
+const page = new URLSearchParams(location.search).get('p') || 'details';
+const app = document.getElementById('app');
+const CODE = { Slovakia: 'SVK', Kazakhstan: 'KAZ', Canada: 'CAN', Austria: 'AUT', Finland: 'FIN', Latvia: 'LAT', Sweden: 'SWE', Denmark: 'DEN', Czechia: 'CZE', Norway: 'NOR', Switzerland: 'SUI', Germany: 'GER', 'United States': 'USA', France: 'FRA' };
+const LABEL = { winner: 'winner', exact: 'exact', only: 'only one', 'only-exact': 'only + exact', miss: 'no pts' };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function status(m) {
+  if (m.result) { const s = score(m, K.ME); return `<span class="st landed">Landed<em class="${s ? 'k-' + s.kind : ''}">${m.result.join(':')}${s ? ' +' + s.pts : ''}</em></span>`; }
+  const left = minutesTo(deadline(m, me));
+  if (!m.picks[K.ME] && left < 90) return `<span class="st now">Final call<em>${left} min</em></span>`;
+  if (!m.picks[K.ME]) return `<span class="st now">Pick missing<em>${fmt.day(m.kick)}</em></span>`;
+  return `<span class="st open">Boarding<em>${fmt.until(left)}</em></span>`;
+}
+
+function boardRows(list) {
+  return list.map(m => { const mine = m.picks[K.ME]; return `<div class="r" data-row="${m.id}" role="button" tabindex="0" aria-expanded="false">
+    <span class="tm mono" data-flap>${fmt.time(m.kick)}</span>
+    <span class="mt"><img class="flag" src="${flag(m.home)}" alt=""> ${CODE[m.home]} – ${CODE[m.away]} <img class="flag" src="${flag(m.away)}" alt=""><small>${fmt.day(m.kick)} ${fmt.date(m.kick)} · ${m.home} – ${m.away}</small></span>
+    <span class="pk mono ${mine ? '' : 'none'}" data-flap>${mine ? fmt.pick(mine) : '–:–'}</span>
+    ${status(m)}
+    <div class="x mono">${players.filter(p => !p.me).map(p => { const pk = m.picks[p.name], s = score(m, p.name); return `<div><span>${p.name}${m.hc[p.name] ? ' 🚀' : ''}</span><b class="${s ? 'k-' + s.kind : ''}" title="${s ? LABEL[s.kind] : ''}">${!pk ? '–' : canSee(m, me, p.name) ? fmt.pick(pk) + (s ? ' ' + (s.kind === 'miss' ? '✗' : s.exact ? '◉' : '✓') : '') : '🔒'}</b></div>`; }).join('')}</div>
+  </div>`; }).join('');
+}
+
+function pass(m) {
+  const mine = m.picks[K.ME], left = minutesTo(deadline(m, me)), leaderClose = new Date(m.kick); leaderClose.setMinutes(leaderClose.getMinutes() - 10);
+  const form = K.finished.map(f => score(f, K.ME)?.pts || 0);
+  return `<section class="pass" aria-label="Your next pick">
+   <div class="main">
+    <div class="lbl">Passenger ${me.name} · match ${m.no} · ${fmt.day(m.kick)} ${fmt.date(m.kick)}</div>
+    <div class="route"><div><div class="code">${CODE[m.home]}</div><div class="nm"><img class="flag" src="${flag(m.home)}" alt=""> ${m.home}</div></div>
+      <div class="seat"><input class="mono" inputmode="numeric" maxlength="2" aria-label="${m.home} goals" value="${mine ? mine[0] : ''}"><span>:</span><input class="mono" inputmode="numeric" maxlength="2" aria-label="${m.away} goals" value="${mine ? mine[1] : ''}"></div>
+      <div class="to"><div class="code">${CODE[m.away]}</div><div class="nm">${m.away} <img class="flag" src="${flag(m.away)}" alt=""></div></div></div>
+    <div class="saved" aria-live="polite">${mine ? '✓ Pick saved' : ''}</div>
+    <div class="fields"><div><span class="lbl">Kick-off</span><b class="mono">${fmt.time(m.kick)}</b></div><div><span class="lbl">Closes in</span><b class="mono warn">${left} min</b></div><div><span class="lbl">Leader closes</span><b class="mono">${fmt.time(leaderClose)}</b></div></div>
+   </div>
+   <div class="stub"><div><div class="lbl">Your seat</div><b style="font-size:22px;font-weight:900">${me.rank}. of ${players.length}</b> <span style="color:var(--pass-dim);font-size:13px">${me.points} pts</span></div>
+     <div><div class="lbl">Your last ${form.length} matches</div><div class="bars" role="img" aria-label="Points per match">${form.map(v => `<i class="${v ? '' : 'z'}" style="height:${v ? 6 + v * 4 : 3}px"></i>`).join('')}</div></div></div>
+  </section>`;
+}
+
+function standings() {
+  return `<div class="stand" id="stand">${players.slice().sort((a, b) => a.prevRank - b.prevRank).map(p => `<div class="r ${p.me ? 'me' : ''} ${p.move ? 'moved' : ''}" data-name="${p.name}" data-rank="${p.rank}" data-prev="${p.prevRank}" tabindex="0">
+   <span class="pos mono">${p.rank}</span>
+   <span class="nm">${p.name} ${p.prevChamp ? '👑' : ''}${p.prevLast ? '🤡' : ''}${p.hcUsed ? '🚀' : ''}${p.isLast ? '💩' : ''}<small><img class="flag" style="width:14px;height:10px" src="${flag(p.winnerPick)}" alt=""> ${p.winnerPick} · ${p.winners} winners · ${p.exact} exact</small></span>
+   <span class="p mono">${p.points}</span><span class="chg mono">${p.move > 0 ? '▲' + p.move : p.move < 0 ? '▼' + (-p.move) : '·'}</span></div>`).join('')}</div>`;
+}
+
+function manifest() {
+  return `<div class="manifest" tabindex="0" role="region" aria-label="Passenger manifest: every pick"><table class="mono"><thead><tr><th scope="col">Flight</th><th scope="col">Res</th>${players.map(p => `<th scope="col" class="${p.me ? 'me' : ''}">${p.name}</th>`).join('')}</tr></thead><tbody>
+  ${matches.map(m => `<tr><th scope="row">${CODE[m.home]}–${CODE[m.away]}</th><td><b>${m.result ? m.result.join(':') : fmt.time(m.kick)}</b></td>${players.map(p => { const pk = m.picks[p.name], s = score(m, p.name); return `<td class="${p.me ? 'me' : ''} ${s ? 'k-' + s.kind : ''}">${!pk ? '·' : canSee(m, me, p.name) ? fmt.pick(pk) : '🔒'}</td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function detailsPage() {
+  const up = matches.filter(m => !m.result), done = matches.filter(m => m.result).reverse();
+  const next = up.find(m => !m.picks[K.ME]) || up[0];
+  app.innerHTML = `<h1>IIHF World Championship 2026</h1>
+  <div class="sub"><span><img class="flag" src="flags/Switzerland.png" alt=""> Switzerland</span><span>Match <b>16</b>/64</span><span>Winner gets <b>€${C.entryFee}</b> from everyone · last pays <b>€${C.entryFee * 2}</b> · 2nd free</span></div>
+  <div class="det"><div>
+    ${pass(next)}
+    <h2>Departures <small>${up.filter(m => !m.picks[K.ME]).length} picks missing · tap a row for picks</small></h2>
+    <div class="board"><div class="hd"><span>Time</span><span>Match</span><span style="text-align:center">You</span><span style="text-align:right">Status</span></div>${boardRows(up)}</div>
+    <h2>Arrivals <small><span class="k-winner">winner</span> · <span class="k-exact">exact</span> · <span class="k-only">only one</span> · <span class="k-miss">no points</span></small></h2>
+    <div class="board"><div class="hd"><span>Time</span><span>Match</span><span style="text-align:center">You</span><span style="text-align:right">Result</span></div>${boardRows(done)}</div>
+  </div><div>
+    <h2>Standings <small>since last match</small></h2>${standings()}
+    <h2>Logbook</h2><div class="facts"><div><span>Hot streak 🔥</span><b>${stats.streak.who} · ${stats.streak.len}</b></div><div><span>Grounded 💀</span><b>${stats.drought.who} · ${stats.drought.len} blanks</b></div><div><span>Lucker 🍀</span><b>${stats.lucker}</b></div><div><span>Turbulence 🌪️</span><b>${stats.chaotic}</b></div><div><span>Rules</span><b>Winner ${C.rules.winner} · exact +${C.rules.exact} · only +${C.rules.only} · 🚀 ×2</b></div></div>
+  </div></div>
+  <h2>Manifest <small>everyone's picks · 🔒 until kick-off for players below you</small></h2>${manifest()}`;
+}
+
+function listPage() {
+  const rows = championships.map(c => {
+    const st = c.status === 'live' ? `<span class="st now">In flight<em>${c.progress[0]}/${c.progress[1]}</em></span>` : c.status === 'upcoming' ? `<span class="st open">Check-in<em>${c.starts}</em></span>` : `<span class="st landed">Landed<em>${c.standings[0]}</em></span>`;
+    return `<a class="r" href="${c.status === 'live' ? '?p=details' : '#'}"><span class="tm mono" data-flap>${c.year}</span>
+      <span class="mt">${c.sport === 'hockey' ? '🏒' : '⚽'} ${c.name}${c.test ? ' · TEST' : ''}<small>${c.status === 'live' ? `<b>${leader.name}</b> leads · your pick for SVK–FIN is missing` : c.status === 'upcoming' ? `${c.players} checked in · <span class="cta">Join</span>` : `🥇 ${c.standings[0]} ${c.standings[1] ? '· 🥈 ' + c.standings[1] : ''}`}</small></span>
+      ${st}<span class="pk mono" title="Your position">${c.myRank ? c.myRank + '.' : '–'}</span></a>`;
+  }).join('');
+  app.innerHTML = `<h1>Championships</h1>
+  <div class="filters" role="group" aria-label="Sport"><button aria-pressed="true">All</button><button aria-pressed="false">🏒 Hockey</button><button aria-pressed="false">⚽ Football</button></div>
+  <div class="ldet"><div><h2>Departures & arrivals</h2><div class="board dep"><div class="hd"><span>Year</span><span>Championship</span><span style="text-align:right">Status</span><span style="text-align:center">You</span></div>${rows}</div></div>
+  <div><h2>Frequent flyers</h2><div class="facts">${allTime.titles.map(([n, t]) => `<div><span>${n}</span><b>${'🏆'.repeat(t)}</b></div>`).join('')}</div>
+   <h2>Most common result</h2><div class="facts">${allTime.results.map(([s, c]) => `<div><span class="mono">${s}</span><b class="mono">${c}×</b></div>`).join('')}</div>
+   <h2>Favourite pick</h2><div class="facts">${allTime.picks.map(([s, w, c]) => `<div><span class="mono">${s}</span><b>${w} · <span class="mono">${c}×</span></b></div>`).join('')}</div></div></div>`;
+}
+
+if (page === 'list') listPage(); else detailsPage();
+
+// split-flap settle on load
+if (!reduce) document.querySelectorAll('[data-flap]').forEach((el, i) => {
+  const final = el.textContent, chars = '0123456789:–ABCDEFGHJKLMNPRSTUVWXYZ'; let n = 0;
+  const t = setInterval(() => { el.textContent = [...final].map((c, j) => n > j * 2 + 6 ? c : chars[Math.floor(Math.random() * chars.length)]).join(''); if (++n > final.length * 2 + 8) { clearInterval(t); el.textContent = final; } }, 45 + (i % 5) * 6);
+});
+// standings rerank: rows start at last match's order, then slide to the current one
+const stand = document.getElementById('stand');
+if (stand) {
+  // FLIP: measure last match's order, reorder to today's, then glide from old to new position
+  const rows = [...stand.children];
+  const before = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
+  rows.sort((a, b) => a.dataset.rank - b.dataset.rank).forEach(r => stand.appendChild(r));
+  if (!reduce) {
+    rows.forEach(r => { r.style.transition = 'none'; r.style.transform = `translateY(${before.get(r) - r.getBoundingClientRect().top}px)`; });
+    stand.offsetHeight;
+    setTimeout(() => rows.forEach(r => { r.style.transition = ''; r.style.transform = ''; }), 700);
+  }
+  stand.addEventListener('click', e => { const r = e.target.closest('.moved'); if (r) r.classList.remove('moved'); });
+}
+app.addEventListener('click', e => { const r = e.target.closest('.board .r[data-row]'); if (r && !e.target.closest('input')) { r.classList.toggle('open'); r.setAttribute('aria-expanded', r.classList.contains('open')); } });
+app.addEventListener('input', e => {
+  const box = e.target.closest('.seat'); if (!box) return;
+  e.target.value = e.target.value.replace(/\D/g, '');
+  const [h, a] = box.querySelectorAll('input');
+  if (e.target === h && h.value) a.focus();
+  document.querySelector('.pass .saved').textContent = h.value && a.value ? (h.value === a.value ? 'No ties in hockey, genius.' : '✓ Pick saved') : '';
+});
+</script>
+</body>
+</html>

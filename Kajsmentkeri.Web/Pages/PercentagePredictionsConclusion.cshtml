@@ -18,7 +18,7 @@
 }
 
 <div class="container mt-4">
-    <h2>Vyhodnotenie percentuálnych tipov</h2>
+    <h1 class="h2">Vyhodnotenie percentuálnych tipov</h1>
 
     @if (!c.IsRevealed)
     {
@@ -56,6 +56,7 @@
         <p class="text-muted small">
             Body za otázku: ak sa udalosť stala, dostaneš svoj tip (napr. 25 % → 25 b.), ak nie, dostaneš 100 − tip (25 % → 75 b.).
             „Odchýlka pamäte“ je súčet rozdielov medzi pôvodným a spomínaným tipom.
+            Kto by všade tipol 50 %, mal by @c.FiftyFiftyPoints b.
         </p>
         <div class="table-responsive">
             <table class="table table-sm table-striped align-middle" style="max-width: 40rem;">
@@ -64,6 +65,7 @@
                         <th class="text-center">#</th>
                         <th>Hráč</th>
                         <th class="text-end">Body</th>
+                        <th class="text-end">Oproti 50/50</th>
                         <th class="text-end">Odchýlka pamäte</th>
                     </tr>
                 </thead>
@@ -74,6 +76,7 @@
                             <td class="text-center">@Medal(r.Rank)</td>
                             <td>@r.UserName</td>
                             <td class="text-end fw-bold">@r.TotalPoints <span class="text-muted fw-normal small">/ @maxPoints</span></td>
+                            <td class="text-end"><partial name="_VersusFiftyFifty" model="r.TotalPoints - c.FiftyFiftyPoints" /></td>
                             <td class="text-end">@r.TotalAbsoluteDifference</td>
                         </tr>
                     }

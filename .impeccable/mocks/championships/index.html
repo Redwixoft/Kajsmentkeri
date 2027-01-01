@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Championship redesign · 4 directions</title>
+<style>
+:root { font-family: system-ui, "Segoe UI", sans-serif; color: #1a1d24; background: #f4f4f2; }
+body { margin: 0; }
+header { padding: 28px 32px 8px; max-width: 1500px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font-size: 26px; }
+header p { margin: 0; color: #555; max-width: 70ch; }
+nav.jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+nav.jump a { text-decoration: none; color: inherit; border: 1px solid #ccc; padding: 6px 12px; border-radius: 999px; font-size: 14px; background: #fff; }
+section.dir { max-width: 1500px; margin: 0 auto; padding: 28px 32px; border-top: 1px solid #ddd; }
+.dir h2 { margin: 0; font-size: 22px; }
+.dir .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #1a1d24; color: #fff; margin-bottom: 6px; }
+.dir .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; margin: 10px 0 18px; font-size: 14px; color: #333; }
+.dir .about p { margin: 0; }
+.dir .about b { color: #000; }
+.shots { display: flex; gap: 24px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+figure { margin: 0; flex: none; }
+figcaption { font-size: 12px; font-weight: 600; color: #666; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+figcaption a { color: #2353c8; }
+.phone { width: 312px; height: 675px; overflow: hidden; border-radius: 28px; border: 8px solid #1a1d24; background: #fff; }
+.phone iframe { width: 390px; height: 844px; border: 0; transform: scale(.78); transform-origin: 0 0; }
+.desk { width: 640px; height: 400px; overflow: hidden; border-radius: 10px; border: 1px solid #bbb; background: #fff; box-shadow: 0 10px 30px -18px rgba(0,0,0,.4); }
+.desk iframe { width: 1280px; height: 800px; border: 0; transform: scale(.5); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Championship pages · round 2</h1>
+  <p>Round 2 puts other players' picks right where you enter your own. Every match shows the picks you're allowed to see (players ranked above you, until kick-off), who is hidden, who hasn't picked yet, and whether the "only one right" bonus is still open. Type a score and watch your own entry join the others. Round 1 is further down for comparison. All data is invented: it's 19 May, 19:40, and you still owe Slovakia – Finland at 20:20.</p>
+  <nav class="jump"><a href="#d5">5 · Sports Daily, reworked</a><a href="#d6">6 · The Panel</a><a href="#d7">7 · The Slip</a><a href="#round1">Round 1 (1–4)</a></nav>
+</header>
+<main id="dirs"></main>
+<script>
+const round2 = [
+  { id: 'd5', tag: '5 · Your pick: Sports Daily, reworked', name: 'Sports Daily, reworked', file: 'd5.html',
+    idea: 'Design 2’s world (condensed headlines, hairline rules, cobalt band, yellow highlighter for what’s yours), reorganised so the page leads with your picks. Standings, race and notes move to a sticky side column on desktop.',
+    picks: 'Every upcoming match has its own entry: your score boxes, then a small table of the picks you can see (rank, name, pick, which team they back) with your row highlighted and updating as you type. Under it: a bar of who backs which side, who’s hidden or not in yet, a hint when the “only one right” bonus is open, and both teams’ form. Results show every player’s pick inline, with ✓ ◉ ★ ✗ marks.',
+    risk: 'Each match takes more height on a phone, so scrolling to tomorrow’s matches takes longer. The table stays compact, but with 10 players it’s a real block of text.' },
+  { id: 'd6', tag: '6 · New idea', name: 'The Panel', file: 'd6.html',
+    idea: 'TV sports graphics: the pre-match “our panel predicts” screen. Charcoal score bug with slanted edges, broadcast red, big condensed numerals, a light studio-grey background.',
+    picks: 'Your score goes into the score bug. Below it, the panel is a row of name plates, one per player, each holding their score up like a pundit: yours first in red (updating as you type), then the visible picks, then 🔒 plates for hidden players and dashed “…” plates for those still thinking. A bar shows which way the visible panel leans. Results are full-time graphics with every player as a chip.',
+    risk: 'The panel row scrolls sideways on phones, so with 10 players you swipe to see the back of the row. Broadcast styling can get loud if it spreads to the Users and Profile pages.' },
+  { id: 'd7', tag: '7 · New idea, wildest', name: 'The Slip', file: 'd7.html',
+    idea: 'A betting slip on mint security paper: dark-green print, perforated header, red stamp for what matters, monospaced numbers.',
+    picks: 'Each match has a spread line: every visible pick sits at its winning margin (Finland by 3 on the left … Slovakia by 1 on the right), so you see in a glance where the crowd is. Type your score and your red marker drops onto the line. Results use the same line with a ▲ for the real result. The side column adds “If it ended now”: who collects and who pays.',
+    risk: 'The spread line takes a second to learn, and exact scores are less visible than margins (they sit on the markers). The most novel idea, and the most to explain to the group.' },
+];
+const dirs = [
+  { id: 'd1', tag: '1 · Most conservative', name: 'Match Centre', file: 'd1.html',
+    idea: 'The way modern sports apps already look: light screen, rounded cards, tabs for Picks / Table / Everyone / Stats, a bottom tab bar on phones.',
+    picks: 'Upcoming matches come first with two big score boxes each. Type the home score and it jumps to away. Results show your pick as a coloured chip with points; tap for everyone’s picks.',
+    risk: 'Familiar and clean, but it could be any tipping app. The group’s personality lives only in the emoji.' },
+  { id: 'd2', tag: '2', name: 'Sports Daily', file: 'd2.html',
+    idea: 'The results pages of a sports daily: condensed headlines, dense tables, hairline rules, a cobalt section band. A yellow highlighter marks everything that’s yours.',
+    picks: 'A tight “Your picks” column with square score boxes that turn yellow as you fill them in. Results read like box scores, with marks (✓ ◉ ★ ✗) instead of colour fills, which also works for colour-blind players.',
+    risk: 'Very dense. It suits people who like reading tables, and the headline voice (“Marek is buying”) has to be written well to land.' },
+  { id: 'd3', tag: '3', name: 'Wallchart', file: 'd3.html',
+    idea: 'The tournament wallchart you pin up and fill in with a pen. Bold printed poster type, group colour stripes, and every player writes in their own ink colour.',
+    picks: 'Each match is a printed fill-in box: tap it and your pick appears handwritten in blue. On desktop the whole wallchart shows everyone’s picks in their own ink, with ticks, circles and stars for points.',
+    risk: 'The handwriting font has to stay legible at small sizes, and ten ink colours push colour-coding to its limit. Names are always written next to them to compensate.' },
+  { id: 'd4', tag: '4 · Wildest', name: 'Departures', file: 'd4.html',
+    idea: 'An airport departures board. Matches are flights with status (PICK MISSING, FINAL CALL, BOARDING, LANDED 4:1 +2), your next pick is a boarding pass, and deadlines are gate-closing times (the leader’s gate closes 10 minutes early).',
+    picks: 'The boarding pass sits at the top: two big boxes for your score, how long until your gate closes, and a bar strip of your points per match. On load the times flip like a split-flap board and the standings slide from last match’s order to now, with changed rows marked until you tap them.',
+    risk: 'A strong metaphor that could feel gimmicky after a few weeks. Dark screen only, and the airport words need to stay clear rather than cute.' },
+];
+const render = d => `
+<section class="dir" id="${d.id}">
+  <span class="tag">${d.tag}</span><h2>${d.name}</h2>
+  <div class="about"><p><b>Idea.</b> ${d.idea}</p><p><b>Entering picks.</b> ${d.picks}</p><p><b>Honest risk.</b> ${d.risk}</p></div>
+  <div class="shots">
+    <figure><figcaption><span>Phone · Details</span><a href="${d.file}?p=details" target="_blank">open</a></figcaption><div class="phone"><iframe src="${d.file}?p=details" title="${d.name} details on phone" loading="lazy"></iframe></div></figure>
+    <figure><figcaption><span>Phone · List</span><a href="${d.file}?p=list" target="_blank">open</a></figcaption><div class="phone"><iframe src="${d.file}?p=list" title="${d.name} list on phone" loading="lazy"></iframe></div></figure>
+    <figure><figcaption><span>Desktop · Details</span><a href="${d.file}?p=details" target="_blank">open</a></figcaption><div class="desk"><iframe src="${d.file}?p=details" title="${d.name} details on desktop" loading="lazy"></iframe></div></figure>
+    <figure><figcaption><span>Desktop · List</span><a href="${d.file}?p=list" target="_blank">open</a></figcaption><div class="desk"><iframe src="${d.file}?p=list" title="${d.name} list on desktop" loading="lazy"></iframe></div></figure>
+  </div>
+</section>`;
+document.getElementById('dirs').innerHTML = round2.map(render).join('')
+  + `<section class="dir" id="round1"><h2 style="font-size:26px">Round 1</h2><p style="color:#555;margin:6px 0 0">The first four directions, conservative to wild. You picked 2 (Sports Daily).</p></section>`
+  + dirs.map(render).join('');
+</script>
+</body>
+</html>

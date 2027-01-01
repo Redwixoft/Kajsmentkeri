@@ -106,6 +106,7 @@ else
             <div class="col-md-6">
                 <h3>User Mapping</h3>
                 <p>Map Excel columns to System Users</p>
+<div class="table-responsive">
                 <table class="table table-sm">
                     <thead>
                         <tr>
@@ -122,7 +123,7 @@ else
                                     <input type="hidden" name="UserMapInput[@i].Key" value="@Model.Analysis.UserMappings[i].ExcelName" />
                                 </td>
                                 <td>
-                                    <select name="UserMapInput[@i].Value" class="form-select">
+                                    <select name="UserMapInput[@i].Value" class="form-select" aria-label="App user for @Model.Analysis.UserMappings[i].ExcelName">
                                         <option value="">-- Ignore --</option>
                                         @foreach (var user in Model.Users)
                                         {
@@ -134,10 +135,12 @@ else
                         }
                     </tbody>
                 </table>
+</div>
             </div>
             <div class="col-md-6">
                 <h3>Team Mapping</h3>
                 <p>Map Country Codes to Full Names</p>
+<div class="table-responsive">
                 <table class="table table-sm">
                     <thead>
                         <tr>
@@ -154,12 +157,13 @@ else
                                     <input type="hidden" name="TeamMapInput[@i].Key" value="@Model.Analysis.TeamMappings[i].Code" />
                                 </td>
                                 <td>
-                                    <input name="TeamMapInput[@i].Value" class="form-control" value="@Model.Analysis.TeamMappings[i].MappedName" />
+                                    <input name="TeamMapInput[@i].Value" class="form-control" aria-label="Team name for code @Model.Analysis.TeamMappings[i].Code" value="@Model.Analysis.TeamMappings[i].MappedName" />
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
+</div>
             </div>
         </div>
         
