@@ -10,7 +10,27 @@
     var byPoints = results.Ranking;
     var maxPoints = results.KnownOutcomeCount * 100;
 
+    // Hindsight bias per player, over questions with a known outcome.
+    var hindsight = results.Questions
+        .SelectMany(q => q.Answers)
+        .Where(a => a.HindsightShift.HasValue)
+        .GroupBy(a => a.UserName)
+        .Select(g => (
+            Name: g.Key,
+            Real: g.Average(a => a.Points!.Value),
+            Remembered: g.Average(a => a.RecalledPoints!.Value),
+            Shift: g.Average(a => a.HindsightShift!.Value)))
+        .OrderByDescending(h => h.Shift).ThenBy(h => h.Name)
+        .ToList();
+
     static string DiffText(int d) => d > 0 ? $"+{d}" : d.ToString();
+    static string ShiftText(double d) => Math.Round(d, 1, MidpointRounding.AwayFromZero).ToString("+0.0;-0.0;0.0");
+    static string ShiftClass(double d) => Math.Round(d, 1, MidpointRounding.AwayFromZero) switch
+    {
+        > 0 => "text-danger",
+        < 0 => "text-success",
+        _ => "text-muted"
+    };
 }
 
 <div class="container mt-4">
@@ -117,6 +137,63 @@
         </div>
     }
 
+    @if (hindsight.Count > 0)
+    {
+        var groupShift = hindsight.Average(h => h.Shift);
+        <div class="mb-4">
+            <h2 class="h5">„Ja som to vedel!“ – skreslenie spätným pohľadom</h2>
+            <p class="text-muted small">
+                Koľko percent hráč v priemere dával tomu, čo sa naozaj stalo: v skutočnosti a podľa vlastnej spomienky.
+                Kladný posun znamená, že si myslí, že to čakal viac, než to naozaj čakal.
+            </p>
+            <p>
+                @switch (Math.Round(groupShift, 1, MidpointRounding.AwayFromZero))
+                {
+                    case > 0:
+                        <text>Hráči si v priemere myslia, že výsledky čakali <strong>viac</strong>, než ich naozaj čakali (@ShiftText(groupShift) p. b.).</text>
+                        break;
+                    case < 0:
+                        <text>Hráči si v priemere myslia, že výsledky čakali <strong>menej</strong>, než ich naozaj čakali (@ShiftText(groupShift) p. b.).</text>
+                        break;
+                    default:
+                        <text>Hráči si v priemere svoje očakávania <strong>neprikrášľujú ani nepodceňujú</strong>.</text>
+                        break;
+                }
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle" style="max-width: 40rem;">
+                    <thead>
+                        <tr>
+                            <th>Hráč</th>
+                            <th class="text-end">Naozaj čakal</th>
+                            <th class="text-end">Myslí si, že čakal</th>
+                            <th class="text-end">Posun</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in hindsight)
+                        {
+                            <tr>
+                                <td>@h.Name</td>
+                                <td class="text-end">@h.Real.ToString("0.0") %</td>
+                                <td class="text-end">@h.Remembered.ToString("0.0") %</td>
+                                <td class="text-end fw-bold @ShiftClass(h.Shift)">@ShiftText(h.Shift)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td>Priemer</td>
+                            <td class="text-end">@hindsight.Average(h => h.Real).ToString("0.0") %</td>
+                            <td class="text-end">@hindsight.Average(h => h.Remembered).ToString("0.0") %</td>
+                            <td class="text-end @ShiftClass(groupShift)">@ShiftText(groupShift)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+
     <form method="post">
         @for (var i = 0; i < IPercentagePredictionService.QuestionCount; i++)
         {
@@ -163,6 +240,10 @@
                         </table>
                     </div>
                     <div class="text-muted small">Priemerná odchýlka: @answers.Average(a => Math.Abs(a.Difference)).ToString("0.#") p. b.</div>
+                    @if (answers.Average(a => a.HindsightShift) is double shift)
+                    {
+                        <div class="text-muted small">Posun k skutočnému výsledku: <span class="fw-bold @ShiftClass(shift)">@ShiftText(shift)</span> p. b.</div>
+                    }
                 }
             </div>
         }

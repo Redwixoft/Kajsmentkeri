@@ -159,7 +159,8 @@ public class PercentagePredictionService : IPercentagePredictionService
                         original,
                         recalled,
                         recalled - original,
-                        happened is bool h ? Score(original, h) : null);
+                        happened is bool h ? Score(original, h) : null,
+                        happened is bool known ? Score(recalled, known) : null);
                 })
                 .ToList();
             questions.Add(new PercentageQuestionResultDto(q, happened, answers));

@@ -12,7 +12,15 @@ public record PercentageUserAnswerDto(
     // Recalled − Original (positive = remembered higher than actually answered).
     int Difference,
     // Points for the original guess; null while the outcome is unknown.
-    int? Points);
+    int? Points,
+    // Points the recalled guess would have earned; null while the outcome is unknown.
+    int? RecalledPoints)
+{
+    /// <summary>
+    /// Hindsight bias: positive = remembers having expected the actual outcome more than they really did.
+    /// </summary>
+    public int? HindsightShift => RecalledPoints - Points;
+}
 
 public record PercentageQuestionResultDto(
     int QuestionNumber,
