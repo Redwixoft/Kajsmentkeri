@@ -33,6 +33,9 @@ public class PercentagePredictionOutcomesModel : PageModel
     public IReadOnlyDictionary<int, bool?> Current { get; private set; } = new Dictionary<int, bool?>();
     public PercentagePredictionConclusionDto Results { get; private set; } = new();
 
+    /// <summary>Accounts played by an AI. Left out of hindsight bias, which is about human memory.</summary>
+    public IReadOnlySet<string> AiUserNames { get; private set; } = new HashSet<string>();
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await IsAdminAsync()) return Forbid();
@@ -65,6 +68,8 @@ public class PercentagePredictionOutcomesModel : PageModel
     private async Task LoadAsync()
     {
         Questions = PercentageQuestions.Load(_configuration);
+        AiUserNames = (_configuration.GetSection("PercentagePredictions:AiUserNames").Get<string[]>() ?? [])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         Current = await _service.GetOutcomesAsync();
         Results = await _service.GetConclusionAsync(includePartial: true);
     }

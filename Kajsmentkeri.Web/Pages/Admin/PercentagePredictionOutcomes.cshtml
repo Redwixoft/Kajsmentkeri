@@ -13,7 +13,7 @@
     // Hindsight bias per player, over questions with a known outcome.
     var hindsight = results.Questions
         .SelectMany(q => q.Answers)
-        .Where(a => a.HindsightShift.HasValue)
+        .Where(a => a.HindsightShift.HasValue && !Model.AiUserNames.Contains(a.UserName))
         .GroupBy(a => a.UserName)
         .Select(g => (
             Name: g.Key,
@@ -145,6 +145,10 @@
             <p class="text-muted small">
                 Koľko percent hráč v priemere dával tomu, čo sa naozaj stalo: v skutočnosti a podľa vlastnej spomienky.
                 Kladný posun znamená, že si myslí, že to čakal viac, než to naozaj čakal.
+                @if (Model.AiUserNames.Count > 0)
+                {
+                    <text>Bez AI (@string.Join(", ", Model.AiUserNames)).</text>
+                }
             </p>
             <p>
                 @switch (Math.Round(groupShift, 1, MidpointRounding.AwayFromZero))
@@ -240,7 +244,7 @@
                         </table>
                     </div>
                     <div class="text-muted small">Priemerná odchýlka: @answers.Average(a => Math.Abs(a.Difference)).ToString("0.#") p. b.</div>
-                    @if (answers.Average(a => a.HindsightShift) is double shift)
+                    @if (answers.Where(a => !Model.AiUserNames.Contains(a.UserName)).Average(a => a.HindsightShift) is double shift)
                     {
                         <div class="text-muted small">Posun k skutočnému výsledku: <span class="fw-bold @ShiftClass(shift)">@ShiftText(shift)</span> p. b.</div>
                     }
